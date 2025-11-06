@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SK web</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .back-button {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 0.8rem 1.5rem;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            text-decoration: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-5px);
+        }
+
+        .header-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .page-title {
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-outline {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .template-selector {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .template-selector h3 {
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .template-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .template-option {
+            padding: 1rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            background: white;
+        }
+
+        .template-option:hover,
+        .template-option.active {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .resume-container {
+            background: white;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Modern Template Styles */
+        .template-modern {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            min-height: 800px;
+        }
+
+        .sidebar {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 2rem;
+        }
+
+        .main-content {
+            padding: 2rem;
+            background: white;
+        }
+
+        .profile-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .profile-image {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .profile-name {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-title {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-bottom: 1rem;
+        }
+
+        .contact-info {
+            margin-bottom: 2rem;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.8rem;
+            font-size: 0.9rem;
+        }
+
+        .section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sidebar .section-title {
+            color: #ecf0f1;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 0.5rem;
+        }
+
+        .main-content .section-title {
+            color: #2c3e50;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 0.5rem;
+        }
+
+        .skills-list {
+            list-style: none;
+        }
+
+        .skill-item {
+            margin-bottom: 0.8rem;
+        }
+
+        .skill-name {
+            font-size: 0.9rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .skill-bar {
+            background: rgba(255, 255, 255, 0.2);
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .skill-fill {
+            background: #667eea;
+            height: 100%;
+            border-radius: 3px;
+            width: 85%;
+        }
+
+        .experience-item,
+        .education-item {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .experience-item:last-child,
+        .education-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .item-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .item-company {
+            font-size: 1rem;
+            color: #667eea;
+            margin-bottom: 0.3rem;
+        }
+
+        .item-date {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-weight: 500;
+        }
+
+        .item-location {
+            font-size: 0.9rem;
+            color: #95a5a6;
+            margin-bottom: 0.5rem;
+        }
+
+        .item-description {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #34495e;
+        }
+
+        .summary-text {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #34495e;
+            text-align: justify;
+        }
+
+        /* Classic Template */
+        .template-classic {
+            padding: 3rem;
+            max-width: none;
+        }
+
+        .classic-header {
+            text-align: center;
+            border-bottom: 3px solid #2c3e50;
+            padding-bottom: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .classic-name {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+        }
+
+        .classic-title {
+            font-size: 1.2rem;
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .classic-contact {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+            font-size: 0.95rem;
+            color: #7f8c8d;
+        }
+
+        /* Minimalist Template */
+        .template-minimalist {
+            padding: 2rem;
+            max-width: none;
+        }
+
+        .minimal-header {
+            margin-bottom: 3rem;
+        }
+
+        .minimal-name {
+            font-size: 2.8rem;
+            font-weight: 300;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+        }
+
+        .minimal-title {
+            font-size: 1.1rem;
+            color: #7f8c8d;
+            font-weight: 300;
+            margin-bottom: 2rem;
+        }
+
+        .minimal-contact {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            font-size: 0.9rem;
+            color: #95a5a6;
+        }
+
+        .minimal-section {
+            margin-bottom: 2.5rem;
+        }
+
+        .minimal-section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #ecf0f1;
+            padding-bottom: 0.5rem;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .back-button,
+            .header-controls,
+            .template-selector,
+            .control-buttons {
+                display: none !important;
+            }
+            
+            .resume-container {
+                box-shadow: none;
+                border-radius: 0;
+                margin: 0;
+                page-break-inside: avoid;
+            }
+            
+            .template-modern {
+                min-height: auto;
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .template-modern {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                order: 2;
+                background: linear-gradient(135deg, #34495e, #2c3e50);
+            }
+            
+            .main-content {
+                order: 1;
+            }
+            
+            .header-controls {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .classic-contact,
+            .minimal-contact {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #7f8c8d;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            color: #667eea;
+        }
+
+        .loading.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="back-button" onclick="window.history.back()">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
+
+        <div class="header-controls">
+            <h1 class="page-title">
+                <i class="fas fa-file-alt"></i> Resume Template
+            </h1>
+            <div class="control-buttons">
+                <button class="btn btn-outline" onclick="loadSampleData()">
+                    <i class="fas fa-database"></i> Load Sample
+                </button>
+                <!-- <button class="btn btn-outline" onclick="editResume()">
+                    <i class="fas fa-edit"></i> Edit
+                </button> -->
+                <button class="btn btn-primary" onclick="downloadPDF()">
+                    <i class="fas fa-download"></i> Download PDF
+                </button>
+                <button class="btn btn-outline" onclick="printResume()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            </div>
+        </div>
+
+        <div class="template-selector">
+            <h3><i class="fas fa-palette"></i> Choose Template Style</h3>
+            <div class="template-options">
+                <div class="template-option active" data-template="modern">
+                    <i class="fas fa-columns"></i>
+                    <div>Modern</div>
+                </div>
+                <div class="template-option" data-template="classic">
+                    <i class="fas fa-align-center"></i>
+                    <div>Classic</div>
+                </div>
+                <div class="template-option" data-template="minimalist">
+                    <i class="fas fa-minus"></i>
+                    <div>Minimalist</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Generating your resume...</p>
+        </div>
+
+        <div class="resume-container" id="resumeContainer">
+            <div class="empty-state" id="emptyState">
+                <i class="fas fa-file-alt"></i>
+                <h3>No Resume Data Found</h3>
+                <p>Load sample data or create a new resume to see your template.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let resumeData = {};
+        let currentTemplate = 'modern';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Try to load data from localStorage or URL parameters
+            loadResumeData();
+            setupTemplateSelector();
+        });
+
+        function setupTemplateSelector() {
+            const templateOptions = document.querySelectorAll('.template-option');
+            templateOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    templateOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+                    currentTemplate = this.dataset.template;
+                    generateResume();
+                });
+            });
+        }
+
+        function loadResumeData() {
+
+            fetch('resume_view.php')
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    resumeData = data;
+                    //generateResume();
+                } else {
+                    alert(data.message || 'Failed to load resume data');
+                }
+            })
+            .catch(e => alert('Error fetching resume data: ' + e.message));
+
+
+            // Try to get data from URL parameters (if passed from form)
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('data')) {
+                try {
+                    resumeData = JSON.parse(decodeURIComponent(urlParams.get('data')));
+                    generateResume();
+                    return;
+                } catch (e) {
+                    console.error('Error parsing URL data:', e);
+                }
+            }
+
+            // Try to get data from localStorage
+            const storedData = localStorage.getItem('resumeData');
+            if (storedData) {
+                try {
+                    resumeData = JSON.parse(storedData);
+                    generateResume();
+                    return;
+                } catch (e) {
+                    console.error('Error parsing stored data:', e);
+                }
+            }
+
+            // Show empty state if no data found
+            showEmptyState();
+        }
+
+        function showEmptyState() {
+            document.getElementById('emptyState').style.display = 'block';
+        }
+
+        function hideEmptyState() {
+            document.getElementById('emptyState').style.display = 'none';
+        }
+
+        function loadSampleData() {
+            resumeData = {
+                firstName: "Sanjeev",
+                lastName: "Koshti",
+                email: "sanjukoshti734@gmail.com",
+                phone: "8123939837",
+                address: "123 Main Street, San Francisco, CA 94102",
+                linkedin: "https://linkedin.com/in/sanjukoshti",
+                website: "https://skweb.com",
+                summary: "Experienced software engineer with 5+ years of expertise in full-stack development, specializing in React, Node.js, and cloud technologies. Proven track record of delivering scalable solutions and leading cross-functional teams.",
+                skills: ["JavaScript", "React", "Node.js", "Python", "AWS", "Docker", "MongoDB", "PostgreSQL"],
+                experience: [
+                    {
+                        jobTitle: "Senior Software Engineer",
+                        company: "Tech Solutions Inc.",
+                        startDate: "2022-03",
+                        endDate: "2024-12",
+                        location: "San Francisco, CA",
+                        description: "Led development of microservices architecture serving 1M+ users. Implemented CI/CD pipelines reducing deployment time by 60%. Mentored junior developers and conducted code reviews."
+                    },
+                    {
+                        jobTitle: "Software Engineer",
+                        company: "StartupXYZ",
+                        startDate: "2020-06",
+                        endDate: "2022-02",
+                        location: "Remote",
+                        description: "Built responsive web applications using React and Redux. Developed RESTful APIs with Node.js and Express. Collaborated with design team to implement pixel-perfect UI components."
+                    }
+                ],
+                education: [
+                    {
+                        degree: "Bachelor of Science in Computer Science",
+                        institution: "University of California, Berkeley",
+                        gradYear: "2020",
+                        gpa: "3.8",
+                        location: "Berkeley, CA"
+                    }
+                ],
+                certifications: "AWS Certified Solutions Architect, Google Cloud Professional Developer",
+                languages: "English (Native), Spanish (Conversational), Mandarin (Basic)",
+                projects: "Personal Portfolio Website, Open Source React Component Library, E-commerce Platform with Stripe Integration"
+            };
+            
+            generateResume();
+        }
+
+        function generateResume() {
+            if (!resumeData || Object.keys(resumeData).length === 0) {
+                showEmptyState();
+                return;
+            }
+
+            hideEmptyState();
+            showLoading();
+
+            setTimeout(() => {
+                const container = document.getElementById('resumeContainer');
+                
+                switch(currentTemplate) {
+                    case 'modern':
+                        container.innerHTML = generateModernTemplate();
+                        break;
+                    case 'classic':
+                        container.innerHTML = generateClassicTemplate();
+                        break;
+                    case 'minimalist':
+                        container.innerHTML = generateMinimalistTemplate();
+                        break;
+                }
+                
+                hideLoading();
+            }, 500);
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+        }
+
+        function generateModernTemplate() {
+            const fullName = `${resumeData.firstName || ''} ${resumeData.lastName || ''}`.trim();
+            
+            return `
+                <div class="template-modern">
+                    <div class="sidebar">
+                        <div class="profile-section">
+                            <div class="profile-image">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="profile-name">${fullName}</div>
+                            <div class="profile-title">Professional</div>
+                        </div>
+                        
+                        <div class="contact-info">
+                            <div class="section-title">Contact</div>
+                            ${resumeData.email ? `<div class="contact-item"><i class="fas fa-envelope"></i> ${resumeData.email}</div>` : ''}
+                            ${resumeData.phone ? `<div class="contact-item"><i class="fas fa-phone"></i> ${resumeData.phone}</div>` : ''}
+                            ${resumeData.address ? `<div class="contact-item"><i class="fas fa-map-marker-alt"></i> ${resumeData.address}</div>` : ''}
+                            ${resumeData.linkedin ? `<div class="contact-item"><i class="fab fa-linkedin"></i> LinkedIn</div>` : ''}
+                            ${resumeData.website ? `<div class="contact-item"><i class="fas fa-globe"></i> Portfolio</div>` : ''}
+                        </div>
+                        
+                        ${resumeData.skills && resumeData.skills.length > 0 ? `
+                        <div class="section">
+                            <div class="section-title">Skills</div>
+                            <ul class="skills-list">
+                                ${resumeData.skills.map(skill => `
+                                    <li class="skill-item">
+                                        <div class="skill-name">${skill}</div>
+                                        <div class="skill-bar">
+                                            <div class="skill-fill"></div>
+                                        </div>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                        ` : ''}
+                        
+                        ${resumeData.languages ? `
+                        <div class="section">
+                            <div class="section-title">Languages</div>
+                            <div style="font-size: 0.9rem; line-height: 1.6;">${resumeData.languages}</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="main-content">
+                        ${resumeData.summary ? `
+                        <div class="section">
+                            <div class="section-title">Professional Summary</div>
+                            <div class="summary-text">${resumeData.summary}</div>
+                        </div>
+                        ` : ''}
+                        
+                        ${resumeData.experience && resumeData.experience.length > 0 ? `
+                        <div class="section">
+                            <div class="section-title">Experience</div>
+                            ${resumeData.experience.map(exp => `
+                                <div class="experience-item">
+                                    <div class="item-header">
+                                        <div>
+                                            <div class="item-title">${exp.jobTitle || ''}</div>
+                                            <div class="item-company">${exp.company || ''}</div>
+                                            ${exp.location ? `<div class="item-location">${exp.location}</div>` : ''}
+                                        </div>
+                                        <div class="item-date">${formatDateRange(exp.startDate, exp.endDate)}</div>
+                                    </div>
+                                    ${exp.description ? `<div class="item-description">${exp.description}</div>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        ` : ''}
+                        
+                        ${resumeData.education && resumeData.education.length > 0 ? `
+                        <div class="section">
+                            <div class="section-title">Education</div>
+                            ${resumeData.education.map(edu => `
+                                <div class="education-item">
+                                    <div class="item-header">
+                                        <div>
+                                            <div class="item-title">${edu.degree || ''}</div>
+                                            <div class="item-company">${edu.institution || ''}</div>
+                                            ${edu.location ? `<div class="item-location">${edu.location}</div>` : ''}
+                                        </div>
+                                        <div class="item-date">${edu.gradYear || ''}</div>
+                                    </div>
+                                    ${edu.gpa ? `<div class="item-description">GPA: ${edu.gpa}</div>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        ` : ''}
+                        
+                        ${resumeData.projects ? `
+                        <div class="section">
+                            <div class="section-title">Projects</div>
+                            <div class="summary-text">${resumeData.projects}</div>
+                        </div>
+                        ` : ''}
+                        
+                        ${resumeData.certifications ? `
+                        <div class="section">
+                            <div class="section-title">Certifications</div>
+                            <div class="summary-text">${resumeData.certifications}</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateClassicTemplate() {
+            const fullName = `${resumeData.firstName || ''} ${resumeData.lastName || ''}`.trim();
+            
+            return `
+                <div class="template-classic">
+                    <div class="classic-header">
+                        <div class="classic-name">${fullName}</div>
+                        <div class="classic-title">Professional</div>
+                        <div class="classic-contact">
+                            ${resumeData.email ? `<span><i class="fas fa-envelope"></i> ${resumeData.email}</span>` : ''}
+                            ${resumeData.phone ? `<span><i class="fas fa-phone"></i> ${resumeData.phone}</span>` : ''}
+                            ${resumeData.address ? `<span><i class="fas fa-map-marker-alt"></i> ${resumeData.address}</span>` : ''}
+                        </div>
+                    </div>
+                    
+                    ${resumeData.summary ? `
+                    <div class="section">
+                        <div class="section-title" style="color: #2c3e50; border-bottom: 2px solid #667eea; padding-bottom: 0.5rem;">Professional Summary</div>
+                        <div class="summary-text">${resumeData.summary}</div>
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.experience && resumeData.experience.length > 0 ? `
+                    <div class="section">
+                        <div class="section-title" style="color: #2c3e50; border-bottom: 2px solid #667eea; padding-bottom: 0.5rem;">Experience</div>
+                        ${resumeData.experience.map(exp => `
+                            <div class="experience-item">
+                                <div class="item-header">
+                                    <div>
+                                        <div class="item-title">${exp.jobTitle || ''}</div>
+                                        <div class="item-company">${exp.company || ''}</div>
+                                        ${exp.location ? `<div class="item-location">${exp.location}</div>` : ''}
+                                    </div>
+                                    <div class="item-date">${formatDateRange(exp.startDate, exp.endDate)}</div>
+                                </div>
+                                ${exp.description ? `<div class="item-description">${exp.description}</div>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.education && resumeData.education.length > 0 ? `
+                    <div class="section">
+                        <div class="section-title" style="color: #2c3e50; border-bottom: 2px solid #667eea; padding-bottom: 0.5rem;">Education</div>
+                        ${resumeData.education.map(edu => `
+                            <div class="education-item">
+                                <div class="item-header">
+                                    <div>
+                                        <div class="item-title">${edu.degree || ''}</div>
+                                        <div class="item-company">${edu.institution || ''}</div>
+                                    </div>
+                                    <div class="item-date">${edu.gradYear || ''}</div>
+                                </div>
+                                ${edu.gpa ? `<div class="item-description">GPA: ${edu.gpa}</div>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.skills && resumeData.skills.length > 0 ? `
+                    <div class="section">
+                        <div class="section-title" style="color: #2c3e50; border-bottom: 2px solid #667eea; padding-bottom: 0.5rem;">Skills</div>
+                        <div class="summary-text">${resumeData.skills.join(' • ')}</div>
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.certifications ? `
+                    <div class="section">
+                        <div class="section-title" style="color: #2c3e50; border-bottom: 2px solid #667eea; padding-bottom: 0.5rem;">Certifications</div>
+                        <div class="summary-text">${resumeData.certifications}</div>
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.projects ? `
+                    <div class="section">
+                        <div class="section-title" style="color: #2c3e50; border-bottom: 2px solid #667eea; padding-bottom: 0.5rem;">Projects</div>
+                        <div class="summary-text">${resumeData.projects}</div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function generateMinimalistTemplate() {
+            const fullName = `${resumeData.firstName || ''} ${resumeData.lastName || ''}`.trim();
+            
+            return `
+                <div class="template-minimalist">
+                    <div class="minimal-header">
+                        <div class="minimal-name">${fullName}</div>
+                        <div class="minimal-title">Professional</div>
+                        <div class="minimal-contact">
+                            ${resumeData.email ? `<div><i class="fas fa-envelope"></i> ${resumeData.email}</div>` : ''}
+                            ${resumeData.phone ? `<div><i class="fas fa-phone"></i> ${resumeData.phone}</div>` : ''}
+                            ${resumeData.address ? `<div><i class="fas fa-map-marker-alt"></i> ${resumeData.address}</div>` : ''}
+                            ${resumeData.linkedin ? `<div><i class="fab fa-linkedin"></i> LinkedIn Profile</div>` : ''}
+                        </div>
+                    </div>
+                    
+                    ${resumeData.summary ? `
+                    <div class="minimal-section">
+                        <div class="minimal-section-title">About</div>
+                        <div class="summary-text">${resumeData.summary}</div>
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.experience && resumeData.experience.length > 0 ? `
+                    <div class="minimal-section">
+                        <div class="minimal-section-title">Experience</div>
+                        ${resumeData.experience.map(exp => `
+                            <div class="experience-item">
+                                <div class="item-header">
+                                    <div>
+                                        <div class="item-title">${exp.jobTitle || ''}</div>
+                                        <div class="item-company">${exp.company || ''}</div>
+                                        ${exp.location ? `<div class="item-location">${exp.location}</div>` : ''}
+                                    </div>
+                                    <div class="item-date">${formatDateRange(exp.startDate, exp.endDate)}</div>
+                                </div>
+                                ${exp.description ? `<div class="item-description">${exp.description}</div>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.education && resumeData.education.length > 0 ? `
+                    <div class="minimal-section">
+                        <div class="minimal-section-title">Education</div>
+                        ${resumeData.education.map(edu => `
+                            <div class="education-item">
+                                <div class="item-header">
+                                    <div>
+                                        <div class="item-title">${edu.degree || ''}</div>
+                                        <div class="item-company">${edu.institution || ''}</div>
+                                    </div>
+                                    <div class="item-date">${edu.gradYear || ''}</div>
+                                </div>
+                                ${edu.gpa ? `<div class="item-description">GPA: ${edu.gpa}</div>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.skills && resumeData.skills.length > 0 ? `
+                    <div class="minimal-section">
+                        <div class="minimal-section-title">Skills</div>
+                        <div class="summary-text">${resumeData.skills.join(' • ')}</div>
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.projects ? `
+                    <div class="minimal-section">
+                        <div class="minimal-section-title">Projects</div>
+                        <div class="summary-text">${resumeData.projects}</div>
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.certifications ? `
+                    <div class="minimal-section">
+                        <div class="minimal-section-title">Certifications</div>
+                        <div class="summary-text">${resumeData.certifications}</div>
+                    </div>
+                    ` : ''}
+                    
+                    ${resumeData.languages ? `
+                    <div class="minimal-section">
+                        <div class="minimal-section-title">Languages</div>
+                        <div class="summary-text">${resumeData.languages}</div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function formatDateRange(startDate, endDate) {
+            if (!startDate) return '';
+            
+            const start = new Date(startDate);
+            const startFormatted = start.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+            
+            if (!endDate || endDate === 'present') {
+                return `${startFormatted} - Present`;
+            }
+            
+            const end = new Date(endDate);
+            const endFormatted = end.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+            
+            return `${startFormatted} - ${endFormatted}`;
+        }
+
+        function editResume() {
+            alert('Edit functionality would redirect to the resume builder form. In a full implementation, this would navigate to your resume builder page.');
+        }
+
+        function printResume() {
+            window.print();
+        }
+
+        function downloadPDF() {
+            alert('PDF download functionality would be implemented here. For now, you can use Print > Save as PDF in your browser.');
+            window.print();
+        }
+    </script>
+</body>
+</html>

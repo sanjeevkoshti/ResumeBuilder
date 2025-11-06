@@ -1,0 +1,515 @@
+<?php
+session_start();
+?>
+<?php
+    if (!isset($_SESSION['user_id'])) {
+        die("User not logged in.");
+    }
+
+    if(isset($_POST['sub'])){
+        header('Location: change_pass.php');
+        die;
+    }
+
+    $user_id = $_SESSION['user_id'];
+    include("connection.php");
+    $query = "select * from users where user_id = '$user_id' limit 1";
+    $result = mysqli_query($con, $query);
+    
+    $user_data = mysqli_fetch_assoc($result);
+    $fname = $user_data['user_name'];
+    $lname = "";
+    $email = $user_data['email'];
+    $phone = $user_data['mobile'];
+    $bio = "";
+
+    $query = "select * from resumes where id = '$user_id' limit 1";
+    $result = mysqli_query($con, $query);
+    
+    if($result && mysqli_num_rows($result) > 0){
+        $user_data = mysqli_fetch_assoc($result);
+        $fname = $user_data['first_name'];
+        $lname = $user_data['last_name'];
+        $email = $user_data['email'];
+        $phone = $user_data['phone'];
+        $bio = $user_data['summary'];
+    }
+    
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            line-height: 1.6;
+            background: linear-gradient(to right, #e0f7fa, #fff);
+            color: #333;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #4dd0e1, #0097a7);
+            min-height: 100vh;
+            padding: 1rem 0;
+            color: white;
+            position: relative;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2rem 5%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(77, 208, 225, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            transition: all 0.3s ease;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-links {
+            list-style: none;
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .nav-links li a {
+            text-decoration: none;
+            color: white;
+            font-weight: 500;
+            transition: color 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .nav-links li a:hover {
+            color: #ffeb3b;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            margin-top: 8rem;
+        }
+
+        .profile-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 3rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4dd0e1, #0097a7);
+            margin: 0 auto 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+            box-shadow: 0 8px 25px rgba(77, 208, 225, 0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .avatar:hover {
+            transform: scale(1.05);
+        }
+
+        .name {
+            color: #333;
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .email {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            color: #333;
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: #fafbfc;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4dd0e1;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(77, 208, 225, 0.1);
+        }
+
+        .form-group textarea {
+            height: 100px;
+            resize: vertical;
+        }
+
+        .btn-primary {
+            padding: 1rem 2rem;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(135deg, #4dd0e1, #0097a7);
+            color: white;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(77, 208, 225, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(77, 208, 225, 0.4);
+            background: linear-gradient(135deg, #26c6da, #00838f);
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            color: #333;
+            text-align: center;
+            position: relative;
+            padding-bottom: 1rem;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, #4dd0e1, #0097a7);
+            border-radius: 2px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .container {
+                max-width: 600px;
+                padding: 0 1.5rem;
+                margin-top: 7rem;
+            }
+            
+            .profile-card {
+                padding: 2.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            nav {
+                padding: 1rem 3%;
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .logo {
+                font-size: 1.5rem;
+                order: 1;
+                margin-bottom: 0;
+            }
+            
+            .nav-links {
+                order: 2;
+                gap: 1rem;
+                font-size: 0.9rem;
+                justify-content: center;
+            }
+            
+            .container {
+                margin-top: 9rem;
+                padding: 0 1rem;
+            }
+            
+            .profile-card {
+                padding: 2rem;
+                border-radius: 15px;
+            }
+            
+            .avatar {
+                width: 100px;
+                height: 100px;
+                font-size: 2.5rem;
+            }
+            
+            .name {
+                font-size: 1.7rem;
+            }
+            
+            .email {
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 640px) {
+            nav {
+                padding: 0.8rem 3%;
+            }
+            
+            .nav-links {
+                gap: 0.8rem;
+                font-size: 0.8rem;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .container {
+                margin-top: 10rem;
+                padding: 0 0.8rem;
+            }
+            
+            .profile-card {
+                padding: 1.5rem;
+            }
+            
+            .profile-header {
+                margin-bottom: 2rem;
+            }
+            
+            .avatar {
+                width: 80px;
+                height: 80px;
+                font-size: 2rem;
+            }
+            
+            .name {
+                font-size: 1.5rem;
+            }
+            
+            .section-title {
+                font-size: 1.2rem;
+                margin-bottom: 1.5rem;
+            }
+            
+            .form-group {
+                margin-bottom: 1.2rem;
+            }
+            
+            .form-group input,
+            .form-group textarea {
+                padding: 0.8rem;
+                font-size: 0.9rem;
+            }
+            
+            .btn-primary {
+                width: 100%;
+                justify-content: center;
+                padding: 0.8rem 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .logo {
+                font-size: 1.3rem;
+            }
+            
+            .nav-links {
+                font-size: 0.75rem;
+                gap: 0.5rem;
+            }
+            
+            .container {
+                margin-top: 11rem;
+                padding: 0 0.5rem;
+            }
+            
+            .profile-card {
+                padding: 1.2rem;
+                border-radius: 12px;
+            }
+            
+            .avatar {
+                width: 70px;
+                height: 70px;
+                font-size: 1.8rem;
+            }
+            
+            .name {
+                font-size: 1.3rem;
+            }
+            
+            .email {
+                font-size: 0.9rem;
+            }
+            
+            .form-group input,
+            .form-group textarea {
+                padding: 0.7rem;
+                font-size: 0.85rem;
+                border-radius: 8px;
+            }
+            
+            .btn-primary {
+                padding: 0.7rem 1.2rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .logo {
+                font-size: 1.1rem;
+            }
+            
+            .nav-links {
+                font-size: 0.7rem;
+                gap: 0.3rem;
+            }
+            
+            .container {
+                margin-top: 12rem;
+            }
+            
+            .name {
+                font-size: 1.2rem;
+            }
+            
+            .section-title {
+                font-size: 1.1rem;
+            }
+        }
+
+        /* Landscape orientation on mobile */
+        @media (max-height: 600px) and (orientation: landscape) {
+            nav {
+                padding: 0.5rem 3%;
+            }
+            
+            .container {
+                margin-top: 6rem;
+            }
+            
+            .profile-header {
+                margin-bottom: 1.5rem;
+            }
+            
+            .avatar {
+                width: 60px;
+                height: 60px;
+                font-size: 1.5rem;
+            }
+            
+            .name {
+                font-size: 1.2rem;
+            }
+            
+            .section-title {
+                margin-bottom: 1rem;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <header>
+        <nav>
+            <div class="logo">Resume Builder</div>
+            <ul class="nav-links">
+                <li><a href="home.php">Home</a></li>
+                <li><a href="service.php#services">Services</a></li>
+                <li><a href="#contact">Contact</a></li>
+                <li><a href="service.php">About</a></li>
+                <li><a href="logout.php">Logout</a></li>
+                <li><a href="profile.php">Profile</a></li>
+            </ul>
+        </nav>
+        <div class="container">
+            <div class="profile-card">
+                <div class="profile-header">
+                    <div class="avatar">👤</div>
+                    <div class="name"><?php echo htmlspecialchars($fname);?> <?php echo htmlspecialchars($lname);?></div>
+                    <div class="email"><?php echo htmlspecialchars($email); ?></div>
+                </div>
+
+                <div class="section-title">Personal Information</div>
+                
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" value="<?php echo htmlspecialchars($fname);?> <?php echo htmlspecialchars($lname);?>" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($email); ?>" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone</label>
+                    <input type="tel" id="phone" name="phone" value="<?php echo htmlspecialchars($phone); ?>" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label for="bio">Bio</label>
+                    <textarea id="bio" name="bio" readonly><?php echo htmlspecialchars($bio); ?></textarea>
+                </div>
+                
+                <form method="post">
+                    <button class="btn-primary" name="sub">🔒 Change Password</button>
+                </form>
+            </div>
+        </div>
+    </header>
+</body>
+</html>
