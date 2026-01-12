@@ -1,151 +1,135 @@
+<?php
+/**
+ * Forgot Password - Professional Resume Builder
+ * Password reset functionality
+ */
+
+require_once 'config/database.php';
+require_once 'includes/functions.php';
+
+// Set timezone to Asia/Kolkata (IST)
+date_default_timezone_set('Asia/Kolkata');
+
+$error = '';
+$success = '';
+$step = 'request'; // request, verify, reset
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!isset($_POST['csrf_token']) || !verifyCSRFToken($_POST['csrf_token'])) {
+        $error = 'Invalid request. Please try again.';
+    } else {
+        if (isset($_POST['email'])) {
+            // Step 1: Request password reset
+            $email = sanitizeInput($_POST['email']);
+            
+            if (!validateEmail($email)) {
+                $error = 'Please enter a valid email address.';
+            } else {
+                try {
+                    $db = Database::getInstance()->getConnection();
+                    $stmt = $db->prepare("SELECT user_id, full_name FROM users WHERE email = ? LIMIT 1");
+                    $stmt->execute([$email]);
+                    $user = $stmt->fetch();
+                    
+                    if ($user) {
+                        // Generate a secure random token
+                        $token = bin2hex(random_bytes(32));
+                        // Insert the new token with a 1-hour expiry (handled by DB to avoid timezone issues)
+                        $insertStmt = $db->prepare("INSERT INTO password_resets (user_id, reset_token, token_expiry) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))");
+                        $insertStmt->execute([$user['user_id'], $token]);
+                        
+                        // Send the email
+                        $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http";
+                        $host = $_SERVER['HTTP_HOST'];
+                        $path = dirname($_SERVER['PHP_SELF']);
+                        $resetLink = "$protocol://$host$path/reset_password.php?token=$token";
+                        
+                        $subject = "Password Reset Request - AI Resume Builder";
+                        $message = "
+                            <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px;'>
+                                <h2 style='color: #2563eb; text-align: center;'>Reset Your Password</h2>
+                                <p>Hello " . htmlspecialchars($user['full_name']) . ",</p>
+                                <p>We received a request to reset your password for your AI Resume Builder account. Click the button below to set a new password:</p>
+                                <div style='text-align: center; margin: 30px 0;'>
+                                    <a href='$resetLink' style='background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold;'>Reset Password</a>
+                                </div>
+                                <p>Or copy and paste this link into your browser:</p>
+                                <p style='word-break: break-all; color: #666; font-size: 14px;'>$resetLink</p>
+                                <p>This link will expire in 1 hour.</p>
+                                <p>If you didn't request this change, you can safely ignore this email.</p>
+                                <hr style='border: 0; border-top: 1px solid #eee; margin: 20px 0;'>
+                                <p style='font-size: 12px; color: #999; text-align: center;'>AI Resume Builder &copy; " . date('Y') . "</p>
+                            </div>
+                        ";
+                        
+                        if (sendEmail($email, $subject, $message)) {
+                            $success = "A password reset link has been sent to your email. Please check your inbox.";
+                        } else {
+                            $error = "Failed to send email. Please check your SMTP configuration in 'config/mail.php' or contact support.";
+                            logError("Email failed to send to $email via PHPMailer.");
+                        }
+                    } else {
+                        // Don't reveal if email exists or not (security best practice)
+                        $success = "If an account exists with this email, you will receive password reset instructions.";
+                    }
+                } catch (PDOException $e) {
+                    logError("Forgot password error: " . $e->getMessage());
+                    $error = 'An error occurred. Please try again later.';
+                }
+            }
+        }
+    }
+}
+
+$csrfToken = generateCSRFToken();
+?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SK web</title>
-    <style>
-        body{
-            justify-items: center;
-            background-color:rgb(109, 255, 255);
-        }
-        .form1{
-            background-image: url("backbg.png");
-            width: 400px;
-            height: 500px;
-            border-radius: 10px;
-            padding: 10px;
-            box-shadow: 0 4px 8px black;
-            margin-top: 8%;
-        }
-        .h1{
-            font-family:'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
-            text-align: center;
-            
-        }
-        .usern,.userpass,.mobn,.useremail{
-            font-weight: bold;
-            font-size: 18px;
-            margin-bottom: 5px;
-            display: inline-block;
-            color: #555;
-        }
-        .user,.password,.mob,.email{
-            width: 100%;
-            padding: 5px;
-            margin-bottom: 10px;
-            border-radius: 5px;
-            border: 1px solid #ddd;
-            box-sizing: border-box;
-            font-size: 16px;
-            outline: none;
-            height: 35px;
-        }
-        .user:hover{
-            box-shadow: 0px 0px 10px black;
-        }
-        .password:hover{
-            box-shadow: 0px 0px 10px black;
-        }
-        .mob:hover{
-            box-shadow: 0px 0px 10px black;
-        }
-        .email:hover{
-            box-shadow: 0px 0px 10px black;
-        }
-        .create{
-            text-shadow: 0px 0px 10px black;
-            margin-left: 200px;
-            margin-top: 50px;
-            color: rgb(198, 198, 71);
-            font-size: 18px;
-        }
-        .create:hover{
-            color: rgb(255, 255, 0);
-        }
-        .submit{
-            width: 100%;
-            padding: 5px;
-            margin-top: 50px;
-            border-radius: 5px;
-            border: none;
-            box-sizing: border-box;
-            font-size: 15px;
-            background-color: rgb(5, 255, 172);
-            height: 35px;
-        }
-        .submit:hover{
-            cursor: pointer;
-            background-color: rgb(4, 204, 138);
-            box-shadow: 0px 0px 20px black;
-        }
-
-        @media (max-width: 768px){
-            .form1{
-                width: 300px;
-                height: 500px;
-            }
-        }
-      
-    </style>
+    <title>Forgot Password - Resume Builder</title>
+    <link rel="stylesheet" href="assets/css/auth-styles.css">
 </head>
 <body>
-    <div class="div1">
-        <form class="form1" action="forgot.php" method="post">
-            <h1 class="h1">Find the Password</h1>
-            <label for="name" class="usern">Username</label>
-            <input type="text" id="name" name="name" class="user" required>
-            <label for="mob" class="mobn">Mobile No</label>
-            <input type="text" id="mob" name="mobile" class="mob" required>
-            <label for="email" class="useremail">Email</label>
-            <input type="email" id="email" name="email" class="email" required>
-            <input type="submit" class="submit" value="Check Password" name="sub">
+    <button class="back-button" onclick="window.location.href='login.php'">Back to Login</button>
+    
+    <div class="auth-container">
+        <form class="auth-form" action="forgot.php" method="post">
+            <h1>Reset Password</h1>
+            
+            <?php if ($error): ?>
+                <div class="alert alert-error"><?php echo $error; ?></div>
+            <?php endif; ?>
+            
+            <?php if ($success): ?>
+                <div class="alert alert-success"><?php echo $success; ?></div>
+            <?php endif; ?>
+            
+            <p style="text-align: center; margin-bottom: 20px; color: #666; font-size: 14px;">
+                Enter your email address and we'll send you instructions to reset your password.
+            </p>
+            
+            <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+            
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    name="email" 
+                    required 
+                    autocomplete="email"
+                    placeholder="Enter your registered email"
+                >
+            </div>
+            
+            <button type="submit" class="submit-btn">Send Reset Instructions</button>
+            
+            <div class="form-links" style="justify-content: center; margin-top: 20px;">
+                <a href="login.php">Back to Login</a>
+            </div>
         </form>
     </div>
-
-<?php
-
-session_start();
-
-    include("connection.php");
-
-	if($_SERVER['REQUEST_METHOD'] == "POST")
-	{
-		//something was posted
-		$name = $_POST['name'];
-		$mobile = $_POST['mobile'];
-		$email = $_POST['email'];
-
-		if(!empty($name) && !is_numeric($name) && !empty($mobile) && !empty($email))
-		{
-            $query = "select * from users where user_name = '$name' limit 1";
-			$result = mysqli_query($con, $query);
-            if($result){
-                if($result && mysqli_num_rows($result) > 0){
-
-                    $user_data = mysqli_fetch_assoc($result);
-                    
-                    if($user_data['mobile'] === $mobile && $user_data['email'] === $email){
-                        $pass = $user_data['password'];
-                        $_SESSION['password'] = $pass;
-                        header("Location: forgot1.php");
-                        die;
-                    }else{
-                        $message = "invalid Mobile Number or Email!";
-                        echo "<script type='text/javascript'>alert('$message');</script>";
-                    }
-                }else{
-                    $message = "invalid username!";
-                    echo "<script type='text/javascript'>alert('$message');</script>";
-                }
-            }
-        }else{
-            $message = "Please enter some valid information!";
-            echo "<script type='text/javascript'>alert('$message');</script>";
-        }
-			
-	}
-?>
-
 </body>
 </html>

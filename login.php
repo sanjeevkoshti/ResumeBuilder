@@ -1,358 +1,211 @@
 <?php
-    // if(isset($_POST["sub"])){
-        session_start();
-        include("connection.php");
+/**
+ * Login Page - Professional Resume Builder
+ * Secure authentication with email and Google OAuth
+ */
 
-        if($_SERVER['REQUEST_METHOD'] == "POST")
-        {
-            //something was posted
-            $name = $_POST['name'];
-            $password = $_POST['pass'];
+require_once 'config/database.php';
+require_once 'includes/functions.php';
 
-            if(!empty($name) && !empty($password) && !is_numeric($name))
-            {
+// Initialize variables
+$error = '';
+$success = '';
 
-                //read from database
-                $query = "select * from users where user_name = '$name' limit 1";
-                $result = mysqli_query($con, $query);
+// Check if already logged in
+if (isLoggedIn()) {
+    redirect('home.php');
+}
 
-                if($result)
-                {
-                    if($result && mysqli_num_rows($result) > 0)
-                    {
-
-                        $user_data = mysqli_fetch_assoc($result);
-                        
-                        if($user_data['password'] === $password)
-                        {
-
-                            $_SESSION['user_id'] = $user_data['user_id'];
-                            header('Location: home.php');
-                            die;
-                        }
-                    }
-                }
+// Process login form
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Verify CSRF token
+    if (!isset($_POST['csrf_token']) || !verifyCSRFToken($_POST['csrf_token'])) {
+        $error = 'Invalid request. Please try again.';
+    } else {
+        $email = sanitizeInput($_POST['email'] ?? '');
+        $password = $_POST['pass'] ?? '';
+        
+        if (empty($email) || empty($password)) {
+            $error = 'Please enter both email and password.';
+        } elseif (!validateEmail($email)) {
+            $error = 'Please enter a valid email address.';
+        } else {
+            try {
+                $db = Database::getInstance()->getConnection();
                 
-                $message = "wrong username or password!";
-                echo "<script type='text/javascript'>alert('$message');</script>";
-            }else
-            {
-                $message = "wrong username or password!";
-                echo "<script type='text/javascript'>alert('$message');</script>";
+                // Use prepared statement to prevent SQL injection
+                $stmt = $db->prepare("SELECT user_id, full_name, email, password FROM users WHERE email = ? LIMIT 1");
+                $stmt->execute([$email]);
+                $user = $stmt->fetch();
+                
+                if ($user && verifyPassword($password, $user['password'])) {
+                    // Password is correct, create session
+                    $_SESSION['user_id'] = $user['user_id'];
+                    $_SESSION['full_name'] = $user['full_name'];
+                    $_SESSION['email'] = $user['email'];
+                    
+                    // Update last login time
+                    $updateStmt = $db->prepare("UPDATE users SET last_login = NOW() WHERE user_id = ?");
+                    $updateStmt->execute([$user['user_id']]);
+                    
+                    redirect('home.php');
+                } else {
+                    $error = 'Invalid email or password.';
+                }
+            } catch (PDOException $e) {
+                logError("Login error: " . $e->getMessage());
+                $error = 'An error occurred. Please try again later.';
             }
         }
+    }
+}
+
+// Generate CSRF token
+$csrfToken = generateCSRFToken();
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SK web</title>
-    <style>
-        body{
-            justify-items: center;
-            background-color:rgb(109, 255, 255);
-            position: relative;
-        }
-
-        .back-button {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: linear-gradient(135deg, #4dd0e1, #0097a7);
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 25px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 4px 15px rgba(77, 208, 225, 0.3);
-            transition: all 0.3s ease;
-            font-family: 'Poppins', sans-serif;
-        }
-
-        .back-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(77, 208, 225, 0.4);
-            background: linear-gradient(135deg, #26c6da, #00838f);
-        }
-
-        .back-button::before {
-            content: '←';
-            font-size: 16px;
-            font-weight: bold;
-        }
-
-        .form1{
-            background-image: url("backbg.png");
-            width: 400px;
-            height: 500px;
-            border-radius: 10px;
-            padding: 10px;
-            box-shadow: 0 4px 8px black;
-            margin-top: 8%;
-        }
-        .h1{
-            font-family:'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
-            text-align: center;
-            
-        }
-        .usern,.userpass{
-            font-weight: bold;
-            font-size: 18px;
-            margin-bottom: 5px;
-            display: inline-block;
-            color: #555;
-        }
-        .user,.password{
-            width: 100%;
-            padding: 5px;
-            margin-bottom: 20px;
-            border-radius: 5px;
-            border: 1px solid #ddd;
-            box-sizing: border-box;
-            font-size: 16px;
-            outline: none;
-            height: 35px;
-        }
-        .user:hover{
-            box-shadow: 0px 0px 10px black;
-        }
-        .password:hover{
-            box-shadow: 0px 0px 10px black;
-        }
-        .password{
-            margin-bottom: 40px;
-        }
-        .forgot{
-            text-shadow: 0px 0px 10px black;
-            margin-left: 30px;
-            color: rgb(81, 81, 188);
-            font-size: 18px;
-        }
-        .create{
-            text-shadow: 0px 0px 10px black;
-            margin-left: 150px;
-            color: rgb(198, 198, 71);
-            font-size: 18px;
-        }
-        .forgot:hover{
-            color: rgb(1, 1, 83);
-        }
-        .create:hover{
-            color: rgb(255, 255, 0);
-        }
-        .submit{
-            width: 100%;
-            padding: 5px;
-            margin-top: 130px;
-            border-radius: 5px;
-            border: none;
-            box-sizing: border-box;
-            font-size: 15px;
-            background-color: rgb(5, 255, 172);
-            height: 35px;
-        }
-        .submit:hover{
-            cursor: pointer;
-            background-color: rgb(4, 204, 138);
-            box-shadow: 0px 0px 20px black;
-        }
-
-        /* Mobile Responsive Styles */
-        @media (max-width: 768px){
-            .back-button {
-                top: 15px;
-                left: 15px;
-                padding: 8px 16px;
-                font-size: 13px;
-            }
-
-            .form1{
-                width: 310px;
-                height: 500px;
-            }
-            .forgot{
-                margin-left: 15px;
-                font-size: 15px;
-            }
-            .create{
-                margin-left: 30px;
-                font-size: 15px;
-            }
-        }
-
-        @media (max-width: 540px) {
-            body {
-                padding: 10px;
-            }
-
-            .form1 {
-                width: 90%;
-                max-width: 320px;
-                height: auto;
-                min-height: 450px;
-                padding: 15px;
-                margin-top: 15%;
-            }
-
-            .usern, .userpass {
-                font-size: 16px;
-            }
-
-            .user, .password {
-                height: 40px;
-                padding: 8px;
-                font-size: 15px;
-            }
-
-            .forgot {
-                margin-left: 10px;
-                font-size: 14px;
-            }
-
-            .create {
-                margin-left: 20px;
-                font-size: 14px;
-            }
-
-            .submit {
-                height: 45px;
-                font-size: 16px;
-                margin-top: 80px;
-            }
-        }
-
-        @media (max-width: 480px){
-            .back-button {
-                top: 10px;
-                left: 10px;
-                padding: 6px 12px;
-                font-size: 12px;
-            }
-
-            .back-button::before {
-                font-size: 14px;
-            }
-
-            .form1 {
-                width: 95%;
-                max-width: 300px;
-                padding: 12px;
-                margin-top: 20%;
-            }
-
-            .h1 {
-                font-size: 1.5rem;
-            }
-
-            .usern, .userpass {
-                font-size: 15px;
-            }
-
-            .user, .password {
-                height: 38px;
-                padding: 6px;
-                font-size: 14px;
-            }
-
-            .forgot {
-                margin-left: 5px;
-                font-size: 13px;
-            }
-
-            .create {
-                margin-left: 15px;
-                font-size: 13px;
-            }
-
-            .submit {
-                height: 42px;
-                font-size: 15px;
-                margin-top: 60px;
-            }
-        }
-
-        @media (max-width: 360px) {
-            .form1 {
-                width: 98%;
-                max-width: 280px;
-                padding: 10px;
-            }
-
-            .h1 {
-                font-size: 1.3rem;
-            }
-
-            .usern, .userpass {
-                font-size: 14px;
-            }
-
-            .user, .password {
-                height: 36px;
-                padding: 5px;
-                font-size: 13px;
-            }
-
-            .forgot, .create {
-                font-size: 12px;
-            }
-
-            .forgot {
-                margin-left: 2px;
-            }
-
-            .create {
-                margin-left: 10px;
-            }
-
-            .submit {
-                height: 40px;
-                font-size: 14px;
-                margin-top: 50px;
-            }
-        }
-
-        /* Landscape orientation handling */
-        @media (max-height: 600px) and (orientation: landscape) {
-            .form1 {
-                margin-top: 5%;
-                height: auto;
-                min-height: 400px;
-            }
-
-            .submit {
-                margin-top: 40px;
-            }
-        }
-      
-    </style>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <title>Login - Resume Builder</title>
+    <link rel="stylesheet" href="assets/css/auth-styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
-    <button class="back-button" onclick="window.history.back()">
-        <i class="fas fa-arrow-left"></i> Back
-    </button>
+    <button class="back-button" onclick="window.location.href='index.html'">Back</button>
     
-    <div class="div1">
-        <form class="form1" action="login.php" method="post">
-            <h1 class="h1">login</h1>
-            <label for="name" class="usern">Username</label>
-            <input type="text" id="name" name="name" class="user" required>
-            <label for="pass" class="userpass">Password</label>
-            <input type="password" id="pass" name="pass" class="password" required>
-            <a href="forgot.php" class="forgot">Forgot password</a>
-            <a href="signup.php" class="create">Signup</a>
-            <input type="submit" class="submit" value="Login" name="sub">
+    <div class="auth-container">
+        <form class="auth-form" action="login.php" method="post">
+            <h1>Login</h1>
+            
+            <?php if ($error): ?>
+                <div class="alert alert-error"><?php echo htmlspecialchars($error); ?></div>
+            <?php endif; ?>
+            
+            <?php if ($success): ?>
+                <div class="alert alert-success"><?php echo htmlspecialchars($success); ?></div>
+            <?php endif; ?>
+            
+            <input type="hidden" name="csrf_token" value="<?php echo $csrfToken; ?>">
+            
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    name="email" 
+                    required 
+                    autocomplete="email"
+                    placeholder="Enter your email"
+                    value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>"
+                >
+            </div>
+            
+            <div class="form-group">
+                <label for="pass">Password</label>
+                <div class="password-wrapper">
+                    <input 
+                        type="password" 
+                        id="pass" 
+                        name="pass" 
+                        required 
+                        autocomplete="current-password"
+                        placeholder="Enter your password"
+                    >
+                    <button type="button" class="password-toggle" onclick="togglePassword('pass', this)">
+                        <i class="far fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="form-links">
+                <a href="forgot.php">Forgot password?</a>
+                <a href="signup.php">Create account</a>
+            </div>
+            
+            <button type="submit" class="submit-btn">Login</button>
+            
+            <div class="divider">
+                <span>OR</span>
+            </div>
+            
+            <div id="g_id_onload"
+                 data-client_id="826063012846-1hbt212tdasf7jhcucipkhjnogu5b4pa.apps.googleusercontent.com"
+                 data-callback="handleGoogleLogin"
+                 data-auto_prompt="false">
+            </div>
+            
+            <div class="g_id_signin" 
+                 data-type="standard"
+                 data-size="large"
+                 data-theme="outline"
+                 data-text="signin_with"
+                 data-shape="rectangular"
+                 data-logo_alignment="left"
+                 data-width="100%">
+            </div>
+            
+            <button type="button" class="google-btn" onclick="googleLogin()">
+                <svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    <path fill="none" d="M0 0h48v48H0z"/>
+                </svg>
+                Continue with Google
+            </button>
         </form>
     </div>
-
-
-
+    
+    <script>
+        function togglePassword(inputId, button) {
+            const input = document.getElementById(inputId);
+            const icon = button.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+        
+        function handleGoogleLogin(response) {
+            // Send the credential to your server
+            fetch('oauth_callback.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    credential: response.credential,
+                    csrf_token: '<?php echo $csrfToken; ?>'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = 'home.php';
+                } else {
+                    alert(data.message || 'Login failed. Please try again.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            });
+        }
+        
+        function googleLogin() {
+            // Trigger Google Sign-In
+            google.accounts.id.prompt();
+        }
+    </script>
 </body>
 </html>

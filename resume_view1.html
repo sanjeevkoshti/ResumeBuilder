@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -155,6 +156,7 @@
                 opacity: 0;
                 transform: translateY(30px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -419,21 +421,21 @@
                 background: white;
                 padding: 0;
             }
-            
+
             .back-button,
             .header-controls,
             .template-selector,
             .control-buttons {
                 display: none !important;
             }
-            
+
             .resume-container {
                 box-shadow: none;
                 border-radius: 0;
                 margin: 0;
                 page-break-inside: avoid;
             }
-            
+
             .template-modern {
                 min-height: auto;
             }
@@ -444,21 +446,21 @@
             .template-modern {
                 grid-template-columns: 1fr;
             }
-            
+
             .sidebar {
                 order: 2;
                 background: linear-gradient(135deg, #34495e, #2c3e50);
             }
-            
+
             .main-content {
                 order: 1;
             }
-            
+
             .header-controls {
                 flex-direction: column;
                 text-align: center;
             }
-            
+
             .classic-contact,
             .minimal-contact {
                 flex-direction: column;
@@ -490,6 +492,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <button class="back-button" onclick="window.history.back()">
@@ -539,7 +542,8 @@
             <p>Generating your resume...</p>
         </div>
 
-        <div class="resume-container" id="resumeContainer">
+        <div class="resume-container">
+            <div id="resumeContent"></div>
             <div class="empty-state" id="emptyState">
                 <i class="fas fa-file-alt"></i>
                 <h3>No Resume Data Found</h3>
@@ -553,7 +557,7 @@
         let currentTemplate = 'modern';
 
         // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             // Try to load data from localStorage or URL parameters
             loadResumeData();
             setupTemplateSelector();
@@ -562,7 +566,7 @@
         function setupTemplateSelector() {
             const templateOptions = document.querySelectorAll('.template-option');
             templateOptions.forEach(option => {
-                option.addEventListener('click', function() {
+                option.addEventListener('click', function () {
                     templateOptions.forEach(opt => opt.classList.remove('active'));
                     this.classList.add('active');
                     currentTemplate = this.dataset.template;
@@ -574,16 +578,16 @@
         function loadResumeData() {
 
             fetch('resume_view.php')
-            .then(res => res.json())
-            .then(data => {
-                if(data.success) {
-                    resumeData = data;
-                    //generateResume();
-                } else {
-                    alert(data.message || 'Failed to load resume data');
-                }
-            })
-            .catch(e => alert('Error fetching resume data: ' + e.message));
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        resumeData = data;
+                        generateResume();
+                    } else {
+                        console.log('No resume data found in database');
+                    }
+                })
+                .catch(e => alert('Error fetching resume data: ' + e.message));
 
 
             // Try to get data from URL parameters (if passed from form)
@@ -615,11 +619,15 @@
         }
 
         function showEmptyState() {
-            document.getElementById('emptyState').style.display = 'block';
+            const emptyState = document.getElementById('emptyState');
+            const resumeContent = document.getElementById('resumeContent');
+            if (emptyState) emptyState.style.display = 'block';
+            if (resumeContent) resumeContent.innerHTML = '';
         }
 
         function hideEmptyState() {
-            document.getElementById('emptyState').style.display = 'none';
+            const emptyState = document.getElementById('emptyState');
+            if (emptyState) emptyState.style.display = 'none';
         }
 
         function loadSampleData() {
@@ -664,7 +672,7 @@
                 languages: "English (Native), Spanish (Conversational), Mandarin (Basic)",
                 projects: "Personal Portfolio Website, Open Source React Component Library, E-commerce Platform with Stripe Integration"
             };
-            
+
             generateResume();
         }
 
@@ -678,9 +686,9 @@
             showLoading();
 
             setTimeout(() => {
-                const container = document.getElementById('resumeContainer');
-                
-                switch(currentTemplate) {
+                const container = document.getElementById('resumeContent');
+
+                switch (currentTemplate) {
                     case 'modern':
                         container.innerHTML = generateModernTemplate();
                         break;
@@ -691,7 +699,7 @@
                         container.innerHTML = generateMinimalistTemplate();
                         break;
                 }
-                
+
                 hideLoading();
             }, 500);
         }
@@ -706,7 +714,7 @@
 
         function generateModernTemplate() {
             const fullName = `${resumeData.firstName || ''} ${resumeData.lastName || ''}`.trim();
-            
+
             return `
                 <div class="template-modern">
                     <div class="sidebar">
@@ -817,7 +825,7 @@
 
         function generateClassicTemplate() {
             const fullName = `${resumeData.firstName || ''} ${resumeData.lastName || ''}`.trim();
-            
+
             return `
                 <div class="template-classic">
                     <div class="classic-header">
@@ -900,7 +908,7 @@
 
         function generateMinimalistTemplate() {
             const fullName = `${resumeData.firstName || ''} ${resumeData.lastName || ''}`.trim();
-            
+
             return `
                 <div class="template-minimalist">
                     <div class="minimal-header">
@@ -991,17 +999,17 @@
 
         function formatDateRange(startDate, endDate) {
             if (!startDate) return '';
-            
+
             const start = new Date(startDate);
             const startFormatted = start.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-            
+
             if (!endDate || endDate === 'present') {
                 return `${startFormatted} - Present`;
             }
-            
+
             const end = new Date(endDate);
             const endFormatted = end.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-            
+
             return `${startFormatted} - ${endFormatted}`;
         }
 
@@ -1019,4 +1027,5 @@
         }
     </script>
 </body>
+
 </html>

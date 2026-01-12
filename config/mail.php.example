@@ -1,0 +1,16 @@
+<?php
+/**
+ * SMTP Configuration Template
+ * Rename this file to mail.php and update with your SMTP provider details
+ */
+
+return [
+    'host' => 'smtp.gmail.com',         // SMTP server
+    'auth' => true,                     // Enable SMTP authentication
+    'username' => 'your-email@gmail.com', // Your email
+    'password' => 'your-app-password',  // Your App Password
+    'secure' => 'tls',                  // tls or ssl
+    'port' => 587,                      // 587 for TLS, 465 for SSL
+    'from_email' => 'no-reply@yourdomain.com',
+    'from_name' => 'Resume Builder'
+];

@@ -10,20 +10,26 @@ session_start();
         header('Location: change_pass.php');
         die;
     }
-
+    $dbhost = 'localhost';
+    $dbname = 'airesume';
+    $dbuser = 'root';
+    $dbpass = '';
+    $con = mysqli_connect($dbhost,$dbuser,$dbpass,$dbname);
+    if(!$con){
+        die("failed to connect!");
+    }
     $user_id = $_SESSION['user_id'];
-    include("connection.php");
+    include("includes/functions.php");
     $query = "select * from users where user_id = '$user_id' limit 1";
     $result = mysqli_query($con, $query);
     
     $user_data = mysqli_fetch_assoc($result);
-    $fname = $user_data['user_name'];
+    $fname = $user_data['full_name'];
     $lname = "";
     $email = $user_data['email'];
-    $phone = $user_data['mobile'];
     $bio = "";
 
-    $query = "select * from resumes where id = '$user_id' limit 1";
+    $query = "select * from resumes where user_id = '$user_id' limit 1";
     $result = mysqli_query($con, $query);
     
     if($result && mysqli_num_rows($result) > 0){
@@ -42,6 +48,7 @@ session_start();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <style>
         * {
             margin: 0;
@@ -78,7 +85,14 @@ session_start();
             backdrop-filter: blur(10px);
             z-index: 1000;
             transition: all 0.3s ease;
-            flex-wrap: wrap;
+        }
+
+        .menu-toggle {
+            display: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: white;
+            order: 2;
         }
 
         .logo {
@@ -92,7 +106,6 @@ session_start();
             list-style: none;
             display: flex;
             gap: 2rem;
-            flex-wrap: wrap;
             align-items: center;
         }
 
@@ -223,6 +236,22 @@ session_start();
             background: linear-gradient(135deg, #26c6da, #00838f);
         }
 
+        .btn-logout {
+            background: linear-gradient(135deg, #ef5350, #d32f2f);
+            box-shadow: 0 4px 15px rgba(239, 83, 80, 0.3);
+        }
+
+        .btn-logout:hover {
+            background: linear-gradient(135deg, #e53935, #c62828);
+            box-shadow: 0 8px 25px rgba(239, 83, 80, 0.4);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
         .section-title {
             font-size: 1.3rem;
             font-weight: 600;
@@ -259,23 +288,43 @@ session_start();
         }
 
         @media (max-width: 768px) {
-            nav {
-                padding: 1rem 3%;
+            .nav-links {
+                display: none;
                 flex-direction: column;
-                gap: 1rem;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background: rgba(77, 208, 225, 0.98);
+                padding: 1rem 0;
+                gap: 0;
+                box-shadow: 0 10px 15px rgba(0,0,0,0.1);
+                order: 3;
             }
-            
+
+            .nav-links.active {
+                display: flex;
+            }
+
+            .nav-links li {
+                width: 100%;
+                text-align: center;
+            }
+
+            .nav-links li a {
+                display: block;
+                padding: 1rem;
+                width: 100%;
+                border-radius: 0;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
             .logo {
                 font-size: 1.5rem;
                 order: 1;
-                margin-bottom: 0;
-            }
-            
-            .nav-links {
-                order: 2;
-                gap: 1rem;
-                font-size: 0.9rem;
-                justify-content: center;
             }
             
             .container {
@@ -306,13 +355,6 @@ session_start();
         @media (max-width: 640px) {
             nav {
                 padding: 0.8rem 3%;
-            }
-            
-            .nav-links {
-                gap: 0.8rem;
-                font-size: 0.8rem;
-                flex-wrap: wrap;
-                justify-content: center;
             }
             
             .container {
@@ -353,6 +395,10 @@ session_start();
                 font-size: 0.9rem;
             }
             
+            .button-group {
+                flex-direction: column;
+            }
+            
             .btn-primary {
                 width: 100%;
                 justify-content: center;
@@ -363,11 +409,6 @@ session_start();
         @media (max-width: 480px) {
             .logo {
                 font-size: 1.3rem;
-            }
-            
-            .nav-links {
-                font-size: 0.75rem;
-                gap: 0.5rem;
             }
             
             .container {
@@ -410,11 +451,6 @@ session_start();
         @media (max-width: 360px) {
             .logo {
                 font-size: 1.1rem;
-            }
-            
-            .nav-links {
-                font-size: 0.7rem;
-                gap: 0.3rem;
             }
             
             .container {
@@ -466,15 +502,22 @@ session_start();
     <header>
         <nav>
             <div class="logo">Resume Builder</div>
+            <div class="menu-toggle" id="mobile-menu">
+                <i class="fas fa-bars"></i>
+            </div>
             <ul class="nav-links">
                 <li><a href="home.php">Home</a></li>
                 <li><a href="service.php#services">Services</a></li>
-                <li><a href="#contact">Contact</a></li>
+                <li><a href="service.php#contact">Contact</a></li>
                 <li><a href="service.php">About</a></li>
-                <li><a href="logout.php">Logout</a></li>
-                <li><a href="profile.php">Profile</a></li>
             </ul>
         </nav>
+        <script>
+            // Mobile Menu Toggle
+            document.getElementById('mobile-menu').addEventListener('click', function() {
+                document.querySelector('.nav-links').classList.toggle('active');
+            });
+        </script>
         <div class="container">
             <div class="profile-card">
                 <div class="profile-header">
@@ -494,20 +537,16 @@ session_start();
                     <label for="email">Email</label>
                     <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($email); ?>" readonly>
                 </div>
-
-                <div class="form-group">
-                    <label for="phone">Phone</label>
-                    <input type="tel" id="phone" name="phone" value="<?php echo htmlspecialchars($phone); ?>" readonly>
-                </div>
-
                 <div class="form-group">
                     <label for="bio">Bio</label>
                     <textarea id="bio" name="bio" readonly><?php echo htmlspecialchars($bio); ?></textarea>
                 </div>
                 
-                <form method="post">
-                    <button class="btn-primary" name="sub">🔒 Change Password</button>
-                </form>
+                <div class="button-group">
+                    <a href="logout.php" style="flex: 1; text-decoration: none;">
+                        <button class="btn-primary btn-logout" style="width: 30%;">Logout</button>
+                    </a>
+                </div>
             </div>
         </div>
     </header>

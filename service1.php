@@ -39,7 +39,14 @@
             backdrop-filter: blur(10px);
             z-index: 1000;
             transition: all 0.3s ease;
-            flex-wrap: wrap;
+        }
+
+        .menu-toggle {
+            display: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: white;
+            order: 2;
         }
 
         .logo {
@@ -53,7 +60,6 @@
             list-style: none;
             display: flex;
             gap: 2rem;
-            flex-wrap: wrap;
             align-items: center;
         }
 
@@ -394,23 +400,43 @@
         }
 
         @media (max-width: 768px) {
-            nav {
-                padding: 1rem 3%;
+            .nav-links {
+                display: none;
                 flex-direction: column;
-                gap: 1rem;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background: rgba(77, 208, 225, 0.98);
+                padding: 1rem 0;
+                gap: 0;
+                box-shadow: 0 10px 15px rgba(0,0,0,0.1);
+                order: 3;
             }
-            
+
+            .nav-links.active {
+                display: flex;
+            }
+
+            .nav-links li {
+                width: 100%;
+                text-align: center;
+            }
+
+            .nav-links li a {
+                display: block;
+                padding: 1rem;
+                width: 100%;
+                border-radius: 0;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
             .logo {
                 font-size: 1.5rem;
                 order: 1;
-                margin-bottom: 0;
-            }
-            
-            .nav-links {
-                order: 2;
-                gap: 1rem;
-                font-size: 0.9rem;
-                justify-content: center;
             }
 
             .hero {
@@ -476,13 +502,6 @@
         @media (max-width: 640px) {
             nav {
                 padding: 0.8rem 3%;
-            }
-            
-            .nav-links {
-                gap: 0.8rem;
-                font-size: 0.8rem;
-                flex-wrap: wrap;
-                justify-content: center;
             }
 
             .hero {
@@ -555,11 +574,6 @@
         @media (max-width: 480px) {
             .logo {
                 font-size: 1.3rem;
-            }
-            
-            .nav-links {
-                font-size: 0.75rem;
-                gap: 0.5rem;
             }
 
             .hero {
@@ -638,11 +652,6 @@
             .logo {
                 font-size: 1.1rem;
             }
-            
-            .nav-links {
-                font-size: 0.7rem;
-                gap: 0.3rem;
-            }
 
             .hero {
                 margin-top: 10rem;
@@ -714,15 +723,23 @@
     <header>
         <nav>
             <div class="logo">Resume Builder</div>
+            <div class="menu-toggle" id="mobile-menu">
+                <i class="fas fa-bars"></i>
+            </div>
             <ul class="nav-links">
                 <li><a href="index.html">Home</a></li>
                 <li><a href="service1.php#services">Services</a></li>
                 <li><a href="#contact">Contact</a></li>
                 <li><a href="service1.php">About</a></li>
-                <li class="log"><a href="login.php">Login</a></li>
-                <li><a href="signup.php">Signup</a></li>
+                <li class="log"><a href="login.php">Login/Signup</a></li>
             </ul>
         </nav>
+        <script>
+            // Mobile Menu Toggle
+            document.getElementById('mobile-menu').addEventListener('click', function() {
+                document.querySelector('.nav-links').classList.toggle('active');
+            });
+        </script>
         <div class="hero">
             <form id="myform" action="home1.php" method="post">
                 <h1>Welcome to <span>Resume World</span></h1>

@@ -1,0 +1,23 @@
+# Credentials and Secrets
+config/database.php
+config/mail.php
+
+# Documentation and informative files
+DATABASE_SETUP.md
+EMAIL_SETUP.md
+GOOGLE_OAUTH_SETUP.md
+SETUP.md
+
+# Logs
+logs/
+
+# OS/IDE generated files
+.DS_Store
+.vscode/
+.idea/
+.gemini/
+*.log
+
+# XAMPP/Environment specific
+php_error.log
+error_log
