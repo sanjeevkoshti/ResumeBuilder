@@ -142,7 +142,7 @@ $csrfToken = generateCSRFToken();
                 </div>
                 
                 <div id="g_id_onload"
-                     data-client_id="826063012846-1hbt212tdasf7jhcucipkhjnogu5b4pa.apps.googleusercontent.com"
+                     data-client_id="457585948392-et5fvecmghd2jgegft0m7590n2l0hkr6.apps.googleusercontent.com"
                      data-callback="handleGoogleLogin"
                      data-auto_prompt="false">
                 </div>
