@@ -2,51 +2,340 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Resume Builder - Professional Resume Creation</title>
-    <link rel="stylesheet" href="assets/css/main-styles.css">
+    <meta name="description"
+        content="Create professional, ATS-friendly resumes with our easy-to-use builder. Stand out from the crowd with modern resume templates.">
+    <link rel="stylesheet" href="assets/css/dark-theme.css?v=1.5">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
 </head>
 
 <body>
-    <header>
-        <nav>
-            <div class="logo">Resume Builder</div>
-            <div class="menu-btn" id="menuBtn">
-                <i class="fas fa-bars"></i>
-            </div>
-            <ul class="nav-links">
-                <li><a href="#">Home</a></li>
-                <li><a href="service1.php#services">Services</a></li>
-                <li><a href="service1.php#contact">Contact</a></li>
-                <li><a href="service1.php">About</a></li>
-                <li class="log"><a href="login.php">Login/Signup</a></li>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="index.html" class="navbar-logo">
+                <i class="fas fa-file-alt"></i> Resume Builder
+            </a>
+            <ul class="navbar-menu" id="navMenu">
+                <li class="menu-close-container">
+                    <button class="menu-close" onclick="toggleMenu(false)" aria-label="Close menu">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </li>
+                <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
+                <li><a href="service1.php#services"><i class="fas fa-concierge-bell"></i> Services</a></li>
+                <li><a href="service1.php#contact"><i class="fas fa-envelope"></i> Contact</a></li>
+                <li><a href="service1.php"><i class="fas fa-info-circle"></i> About</a></li>
             </ul>
-        </nav>
-        <div class="hero">
-            <h1>Welcome to <span>Resume World</span></h1>
-            <p>Focus on what makes you unique and valuable.</p>
-            <div class="button-container">
-                <button class="btn" onclick="create()">Create Resume</button>
-                <button class="btn" onclick="view()">View Resume</button>
+            <a href="login.php" class="navbar-cta">Login</a>
+            <div class="navbar-actions">
+                <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+                    <i class="fas fa-bars"></i>
+                </button>
             </div>
         </div>
-    </header>
-    <script>
-        function create() {
-            alert('Please Login or Signup to your Account!');
-        }
-        function view() {
-            alert('Please Login or Signup to your Account!');
+    </nav>
+    <div class="menu-backdrop" id="menuBackdrop" onclick="toggleMenu(false)"></div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content animate-fade-in">
+            <h1 class="hero-title">
+                Welcome to <span>Resume World</span>
+            </h1>
+            <p class="hero-subtitle">
+                Focus on what makes you unique and valuable. Create stunning, professional resumes that get you noticed.
+            </p>
+            <div class="hero-buttons">
+                <button class="btn btn-primary" onclick="handleAction('create')">
+                    <i class="fas fa-plus"></i> Create Resume
+                </button>
+                <button class="btn btn-secondary" onclick="handleAction('view')">
+                    <i class="fas fa-eye"></i> View Resume
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Preview -->
+    <section class="services-section">
+        <div class="section-header">
+            <h2 class="section-title">Build Your Future</h2>
+            <p class="section-subtitle">Professional tools to help you stand out in your career journey</p>
+        </div>
+        <div class="services-grid">
+            <div class="card">
+                <span class="card-icon">📄</span>
+                <h3 class="card-title">Easy to Use</h3>
+                <p class="card-text">Intuitive form-based resume creation with guided steps and real-time preview.</p>
+            </div>
+            <div class="card">
+                <span class="card-icon">🎨</span>
+                <h3 class="card-title">Modern Templates</h3>
+                <p class="card-text">Choose from professionally designed templates that catch recruiters' attention.</p>
+            </div>
+            <div class="card">
+                <span class="card-icon">📥</span>
+                <h3 class="card-title">Download & Print</h3>
+                <p class="card-text">Export your resume as PDF, ready to submit to employers instantly.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p class="footer-text">© 2026 Resume Builder. All rights reserved.</p>
+        <div class="footer-links">
+            <a href="service1.php">About</a>
+            <a href="service1.php#contact">Contact</a>
+            <a href="login.php">Login</a>
+        </div>
+    </footer>
+
+    <!-- Login Required Modal -->
+    <div class="modal-backdrop" id="modalBackdrop" onclick="toggleLoginModal(false)"></div>
+    <div class="login-modal" id="loginModal">
+        <button class="modal-close" onclick="toggleLoginModal(false)" aria-label="Close modal">
+            <i class="fas fa-times"></i>
+        </button>
+        <div class="modal-content">
+            <div class="modal-header-icon">
+                <i class="fas fa-lock"></i>
+            </div>
+            <div class="modal-body">
+                <h3 class="modal-title">Login Required</h3>
+                <p class="modal-text">You need to be logged in to create or view resumes. Join our community to access
+                    professional tools.</p>
+            </div>
+            <div class="modal-actions">
+                <a href="login.php" class="btn btn-primary modal-btn">
+                    <i class="fas fa-sign-in-alt"></i> Login Now
+                </a>
+                <button class="btn btn-secondary modal-btn" onclick="toggleLoginModal(false)">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Modal Styles */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 9998;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
         }
 
-        // Mobile Menu Toggle
-        document.getElementById('menuBtn').addEventListener('click', function () {
-            document.querySelector('.nav-links').classList.toggle('active');
+        .modal-backdrop.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .login-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 90%;
+            max-width: 400px;
+            background: var(--gradient-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            box-shadow: var(--shadow-dark);
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .login-modal.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            color: var(--text-muted);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            transform: rotate(90deg);
+        }
+
+        .modal-header-icon {
+            width: 64px;
+            height: 64px;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            margin: 0 auto 1.5rem;
+            box-shadow: var(--shadow-glow-blue);
+        }
+
+        .modal-body {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-white);
+            margin-bottom: 0.75rem;
+        }
+
+        .modal-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .modal-btn {
+            width: 100%;
+        }
+
+        /* Mobile Menu Styles */
+        .menu-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(10px);
+            z-index: 998;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .menu-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        @media (max-width: 768px) {
+            .navbar-menu {
+                z-index: 999;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .login-modal {
+                padding: 2rem 1.5rem;
+                width: 95%;
+            }
+        }
+    </style>
+
+    <script>
+        // Mobile Menu Functions
+        function toggleMenu(show) {
+            const navMenu = document.getElementById('navMenu');
+            const backdrop = document.getElementById('menuBackdrop');
+            const toggleIcon = document.querySelector('#menuToggle i');
+
+            if (show === undefined) show = !navMenu.classList.contains('active');
+
+            if (show) {
+                navMenu.classList.add('active');
+                backdrop.classList.add('active');
+                toggleIcon.classList.replace('fa-bars', 'fa-times');
+                document.body.style.overflow = 'hidden';
+            } else {
+                navMenu.classList.remove('active');
+                backdrop.classList.remove('active');
+                toggleIcon.classList.replace('fa-times', 'fa-bars');
+                document.body.style.overflow = '';
+            }
+        }
+
+        document.getElementById('menuToggle').addEventListener('click', () => toggleMenu());
+
+        // Close menu when clicking a link
+        document.querySelectorAll('.navbar-menu a').forEach(link => {
+            link.addEventListener('click', () => toggleMenu(false));
         });
+
+        // Modal Functions
+        function toggleLoginModal(show) {
+            const modal = document.getElementById('loginModal');
+            const backdrop = document.getElementById('modalBackdrop');
+
+            if (show) {
+                modal.classList.add('show');
+                backdrop.classList.add('show');
+                document.body.style.overflow = 'hidden'; // Prevent scrolling
+            } else {
+                modal.classList.remove('show');
+                backdrop.classList.remove('show');
+                document.body.style.overflow = ''; // Restore scrolling
+            }
+        }
+
+        // Handle button actions
+        function handleAction(action) {
+            toggleLoginModal(true);
+        }
     </script>
+    <!-- Chatbot -->
+    <div class="chatbot-container">
+        <button class="chatbot-toggle" id="chatbotToggle">
+            <i class="fas fa-robot"></i>
+        </button>
+        <div class="chatbot-window" id="chatbotWindow">
+            <div class="chatbot-header">
+                <h3><i class="fas fa-robot"></i> Resume AI</h3>
+                <button class="chatbot-close" id="chatbotClose"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="chatbot-messages" id="chatbotMessages">
+                <div class="message bot">Hello! I'm your Resume AI assistant. How can I help you today?</div>
+            </div>
+            <div class="chatbot-input-area">
+                <input type="text" class="chatbot-input" id="chatbotInput" placeholder="Type a message...">
+                <button class="chatbot-send" id="chatbotSend"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+    <script src="assets/js/resume-ai.js?v=1.5"></script>
 </body>
 
 </html>

@@ -1,12 +1,15 @@
 # Credentials and Secrets
 config/database.php
 config/mail.php
+config/chatbot_config.php
 
 # Documentation and informative files
 DATABASE_SETUP.md
 EMAIL_SETUP.md
 GOOGLE_OAUTH_SETUP.md
 SETUP.md
+DEPLOYMENT.md
+INFINITYFREE_DEPLOYMENT.md
 
 # Logs
 logs/

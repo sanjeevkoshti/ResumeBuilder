@@ -1,86 +1,32 @@
 <?php
 session_start();
-// Backend PHP code to handle resume form submission and store data in MySQL
 
-// Database configuration - adjust as needed
 $host = 'localhost';
-$dbname = 'resume_db';
+$dbname = 'airesume';
 $user = 'root';
 $password = '';
-$user_id = $_SESSION['user_id'];
+$user_id = $_SESSION['user_id'] ?? null;
 
-// Enable error reporting (for development only, disable in production)
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+if (!$user_id) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'User not logged in']);
+    exit;
+}
 
-header('Content-Type: application/json');
+require_once 'config/database.php';
 
 try {
-    // Connect to MySQL with PDO
-    $pdo = new PDO("mysql:host=$host;charset=utf8mb4", $user, $password, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    ]);
+    // Correctly get the PDO connection from the Singleton
+    $pdo = Database::getInstance()->getConnection();
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    
+    // Check if expected tables exist
+    try {
+        $pdo->query("SELECT 1 FROM resumes LIMIT 1");
+    } catch (PDOException $e) {
+        throw new Exception("Database schema is missing 'resumes' table. Please run init_db_unified.php.");
+    }
 
-    // Create database if not exists
-    $pdo->exec("CREATE DATABASE IF NOT EXISTS `$dbname` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-    $pdo->exec("USE `$dbname`");
-
-    // Create tables if they do not exist
-    $pdo->exec("
-    CREATE TABLE IF NOT EXISTS resumes (
-        id INT  PRIMARY KEY,
-        first_name VARCHAR(100) NOT NULL,
-        last_name VARCHAR(100) NOT NULL,
-        email VARCHAR(255) NOT NULL,
-        phone VARCHAR(50) NOT NULL,
-        address VARCHAR(255) NULL,
-        linkedin VARCHAR(255) NULL,
-        website VARCHAR(255) NULL,
-        summary TEXT NULL,
-        certifications TEXT NULL,
-        languages TEXT NULL,
-        projects TEXT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-    ");
-
-    $pdo->exec("
-    CREATE TABLE IF NOT EXISTS experiences (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        resume_id INT NOT NULL,
-        job_title VARCHAR(255) NULL,
-        company VARCHAR(255) NULL,
-        start_date DATE NULL,
-        end_date DATE NULL,
-        location VARCHAR(255) NULL,
-        job_description TEXT NULL,
-        FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-    ");
-
-    $pdo->exec("
-    CREATE TABLE IF NOT EXISTS educations (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        resume_id INT NOT NULL,
-        degree VARCHAR(255) NULL,
-        institution VARCHAR(255) NULL,
-        graduation_year YEAR NULL,
-        gpa DECIMAL(3,2) NULL,
-        location VARCHAR(255) NULL,
-        FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-    ");
-
-    $pdo->exec("
-    CREATE TABLE IF NOT EXISTS skills (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        resume_id INT NOT NULL,
-        skill VARCHAR(255) NOT NULL,
-        FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-    ");
-
-    // Handle POST JSON input
     $inputJSON = file_get_contents('php://input');
     $data = json_decode($inputJSON, true);
 
@@ -88,7 +34,6 @@ try {
         throw new Exception('Invalid JSON input');
     }
 
-    // Validate required fields
     $required = ['firstName', 'lastName', 'email', 'phone'];
     foreach ($required as $field) {
         if (empty($data[$field])) {
@@ -96,47 +41,83 @@ try {
         }
     }
 
-    $stmt = $pdo->query("SELECT * FROM resumes WHERE id = $user_id ORDER BY created_at DESC LIMIT 1");
-    $resume = $stmt->fetch(PDO::FETCH_ASSOC);
-    if($resume){
-        $stmt = $pdo->query("DELETE FROM resumes WHERE id = $user_id");
-        $resume = $stmt->fetch(PDO::FETCH_ASSOC);
-        $stmt = $pdo->query("DELETE FROM educations WHERE resume_id = $user_id");
-        $resume = $stmt->fetch(PDO::FETCH_ASSOC);
-        $stmt = $pdo->query("DELETE FROM experiences WHERE resume_id = $user_id");
-        $resume = $stmt->fetch(PDO::FETCH_ASSOC);
-        $stmt = $pdo->query("DELETE FROM skills WHERE resume_id = $user_id");
-        $resume = $stmt->fetch(PDO::FETCH_ASSOC);
+    // Get resume title or generate default
+    $resumeTitle = $data['resumeTitle'] ?? ($data['firstName'] . "'s Resume");
+
+    // Check if we're updating an existing resume
+    $existingResumeId = $data['resumeId'] ?? null;
+    
+    if ($existingResumeId) {
+        // Verify the resume belongs to this user
+        // Unified schema uses 'id'
+        $checkStmt = $pdo->prepare("SELECT id FROM resumes WHERE id = ? AND user_id = ?");
+        $checkStmt->execute([$existingResumeId, $user_id]);
+        if (!$checkStmt->fetch()) {
+            throw new Exception('Resume not found or access denied');
+        }
+        
+        // Delete old related data
+        $pdo->prepare("DELETE FROM experiences WHERE resume_id = ?")->execute([$existingResumeId]);
+        $pdo->prepare("DELETE FROM educations WHERE resume_id = ?")->execute([$existingResumeId]);
+        $pdo->prepare("DELETE FROM skills WHERE resume_id = ?")->execute([$existingResumeId]);
+        $pdo->prepare("DELETE FROM certifications WHERE resume_id = ?")->execute([$existingResumeId]);
+        $pdo->prepare("DELETE FROM resume_languages WHERE resume_id = ?")->execute([$existingResumeId]);
+        $pdo->prepare("DELETE FROM projects WHERE resume_id = ?")->execute([$existingResumeId]);
+        
+        // Update existing resume
+        $stmt = $pdo->prepare("UPDATE resumes SET 
+            resume_title = :resume_title,
+            first_name = :first_name, 
+            last_name = :last_name, 
+            email = :email, 
+            phone = :phone, 
+            address = :address, 
+            linkedin = :linkedin, 
+            website = :website, 
+            github_url = :github_url,
+            summary = :summary
+            WHERE id = :id AND user_id = :user_id");
+
+        $stmt->execute([
+            ':id' => $existingResumeId,
+            ':user_id' => $user_id,
+            ':resume_title' => $resumeTitle,
+            ':first_name' => $data['firstName'],
+            ':last_name' => $data['lastName'],
+            ':email' => $data['email'],
+            ':phone' => $data['phone'],
+            ':address' => $data['address'] ?? null,
+            ':linkedin' => $data['linkedin'] ?? null,
+            ':website' => $data['website'] ?? null,
+            ':github_url' => $data['github_url'] ?? null,
+            ':summary' => $data['summary'] ?? null,
+        ]);
+        
+        $resumeId = $existingResumeId;
+    } else {
+        // Create new resume
+        $stmt = $pdo->prepare("INSERT INTO resumes 
+            (user_id, resume_title, first_name, last_name, email, phone, address, linkedin, website, github_url, summary) 
+            VALUES (:user_id, :resume_title, :first_name, :last_name, :email, :phone, :address, :linkedin, :website, :github_url, :summary)");
+
+        $stmt->execute([
+            ':user_id' => $user_id,
+            ':resume_title' => $resumeTitle,
+            ':first_name' => $data['firstName'],
+            ':last_name' => $data['lastName'],
+            ':email' => $data['email'],
+            ':phone' => $data['phone'],
+            ':address' => $data['address'] ?? null,
+            ':linkedin' => $data['linkedin'] ?? null,
+            ':website' => $data['website'] ?? null,
+            ':github_url' => $data['github_url'] ?? null,
+            ':summary' => $data['summary'] ?? null,
+        ]);
+
+        $resumeId = $pdo->lastInsertId();
     }
-    // Insert into resumes table
-    $stmt = $pdo->prepare("INSERT INTO resumes 
-        (id, first_name, last_name, email, phone, address, linkedin, website, summary, certifications, languages, projects) 
-        VALUES (:id, :first_name, :last_name, :email, :phone, :address, :linkedin, :website, :summary, :certifications, :languages, :projects)");
 
-    $stmt->execute([
-        ':id' => $user_id,
-        ':first_name' => $data['firstName'],
-        ':last_name' => $data['lastName'],
-        ':email' => $data['email'],
-        ':phone' => $data['phone'],
-        ':address' => $data['address'] ?? null,
-        ':linkedin' => $data['linkedin'] ?? null,
-        ':website' => $data['website'] ?? null,
-        ':summary' => $data['summary'] ?? null,
-        ':certifications' => $data['certifications'] ?? null,
-        ':languages' => $data['languages'] ?? null,
-        ':projects' => $data['projects'] ?? null,
-    ]);
-
-    $resumeId = $pdo->lastInsertId();
-
-    // Insert experiences (variable count)
-    foreach ($data as $key => $value) {
-        // match keys like jobTitle1, company1, startDate1, etc.
-        // We'll collect all experience indexes by scanning keys that start with jobTitle
-        // Then for each index, insert a row.
-    }
-    // Find experience indexes:
+    // Insert experiences
     $experienceIndexes = [];
     foreach ($data as $k => $v) {
         if (preg_match('/^jobTitle(\d+)$/', $k, $matches)) {
@@ -150,28 +131,33 @@ try {
         VALUES (:resume_id, :job_title, :company, :start_date, :end_date, :location, :job_description)");
 
     foreach ($experienceIndexes as $index) {
-        // Parse dates from month input YYYY-MM
-        $startDateRaw = $data['startDate'.$index] ?? null;
-        $endDateRaw = $data['endDate'.$index] ?? null;
+        $jobTitle = trim($data['jobTitle'.$index] ?? '');
+        $company = trim($data['company'.$index] ?? '');
 
-        $startDate = null;
-        $endDate = null;
-        if ($startDateRaw && preg_match('/^\d{4}-\d{2}$/', $startDateRaw)) {
-            $startDate = $startDateRaw . '-01';
-        }
-        if ($endDateRaw && preg_match('/^\d{4}-\d{2}$/', $endDateRaw)) {
-            $endDate = $endDateRaw . '-01';
-        }
+        // Only insert if job title or company is provided
+        if ($jobTitle !== '' || $company !== '') {
+            $startDateRaw = $data['startDate'.$index] ?? null;
+            $endDateRaw = $data['endDate'.$index] ?? null;
 
-        $stmtExp->execute([
-            ':resume_id' => $user_id,
-            ':job_title' => $data['jobTitle'.$index] ?? null,
-            ':company' => $data['company'.$index] ?? null,
-            ':start_date' => $startDate,
-            ':end_date' => $endDate,
-            ':location' => $data['location'.$index] ?? null,
-            ':job_description' => $data['jobDescription'.$index] ?? null,
-        ]);
+            $startDate = null;
+            $endDate = null;
+            if ($startDateRaw && preg_match('/^\d{4}-\d{2}$/', $startDateRaw)) {
+                $startDate = $startDateRaw . '-01';
+            }
+            if ($endDateRaw && preg_match('/^\d{4}-\d{2}$/', $endDateRaw)) {
+                $endDate = $endDateRaw . '-01';
+            }
+
+            $stmtExp->execute([
+                ':resume_id' => $resumeId,
+                ':job_title' => $jobTitle,
+                ':company' => $company,
+                ':start_date' => $startDate,
+                ':end_date' => $endDate,
+                ':location' => $data['location'.$index] ?? null,
+                ':job_description' => $data['jobDescription'.$index] ?? null,
+            ]);
+        }
     }
 
     // Insert educations
@@ -184,58 +170,157 @@ try {
     $educationIndexes = array_unique($educationIndexes);
     sort($educationIndexes);
 
-    $stmtEdu = $pdo->prepare("INSERT INTO educations (resume_id, degree, institution, graduation_year, gpa, location) 
-        VALUES (:resume_id, :degree, :institution, :graduation_year, :gpa, :location)");
+        $stmtEdu = $pdo->prepare("INSERT INTO educations (resume_id, degree, institution, start_year, graduation_year, gpa, location, description) 
+        VALUES (:resume_id, :degree, :institution, :start_year, :graduation_year, :gpa, :location, :description)");
 
     foreach ($educationIndexes as $index) {
-        $gradYearRaw = $data['gradYear'.$index] ?? null;
-        $graduationYear = null;
-        if ($gradYearRaw && preg_match('/^\d{4}$/', $gradYearRaw) && (int)$gradYearRaw >= 1950 && (int)$gradYearRaw <= 2030) {
-            $graduationYear = $gradYearRaw;
-        }
-        $gpaRaw = $data['gpa'.$index] ?? null;
-        $gpa = null;
-        if ($gpaRaw !== null && is_numeric($gpaRaw)) {
-            $gpaVal = (float)$gpaRaw;
-            if ($gpaVal >= 0 && $gpaVal <= 10) {
-                $gpa = $gpaVal;
-            }
-        }
+        $degree = trim($data['eduDegree'.$index] ?? $data['degree'.$index] ?? '');
+        $institution = trim($data['eduInstitution'.$index] ?? $data['institution'.$index] ?? '');
 
-        $stmtEdu->execute([
-            ':resume_id' => $user_id,
-            ':degree' => $data['degree'.$index] ?? null,
-            ':institution' => $data['institution'.$index] ?? null,
-            ':graduation_year' => $graduationYear,
-            ':gpa' => $gpa,
-            ':location' => $data['eduLocation'.$index] ?? null,
-        ]);
+        // Only insert if degree or institution is provided
+        if ($degree !== '' || $institution !== '') {
+            $startYearRaw = $data['startYear'.$index] ?? null;
+            $startYear = null;
+            if ($startYearRaw && preg_match('/^\d{4}$/', $startYearRaw)) {
+                $startYear = $startYearRaw;
+            }
+
+            $gradYearRaw = $data['gradYear'.$index] ?? null;
+            $isCurrent = isset($data['isCurrent'.$index]) && ($data['isCurrent'.$index] === 'on' || $data['isCurrent'.$index] === true);
+            
+            $graduationYear = null;
+            if ($isCurrent) {
+                $graduationYear = 'Present';
+            } elseif ($gradYearRaw && preg_match('/^\d{4}$/', $gradYearRaw)) {
+                $graduationYear = $gradYearRaw;
+            }
+            $gpaRaw = $data['gpa'.$index] ?? null;
+            $gpa = null;
+            if ($gpaRaw !== null && is_numeric($gpaRaw)) {
+                $gpaVal = (float)$gpaRaw;
+                if ($gpaVal >= 0 && $gpaVal <= 10) {
+                    $gpa = $gpaVal;
+                }
+            }
+
+            $stmtEdu->execute([
+                ':resume_id' => $resumeId,
+                ':degree' => $degree,
+                ':institution' => $institution,
+                ':start_year' => $startYear,
+                ':graduation_year' => $graduationYear,
+                ':gpa' => $gpa,
+                ':location' => $data['eduLocation'.$index] ?? null,
+                ':description' => $data['eduDescription'.$index] ?? null,
+            ]);
+        }
     }
 
-    // Insert skills
-    if (!empty($data['skills']) && is_array($data['skills'])) {
-        $stmtSkill = $pdo->prepare("INSERT INTO skills (resume_id, skill) VALUES (:resume_id, :skill)");
-        foreach ($data['skills'] as $skill) {
-            $skill = trim($skill);
-            if ($skill !== '') {
-                $stmtSkill->execute([
-                    ':resume_id' => $user_id,
-                    ':skill' => $skill,
+    // Insert skills (handle both object and array formats)
+    if (!empty($data['skills'])) {
+        $stmtSkill = $pdo->prepare("INSERT INTO skills (resume_id, skill, category) VALUES (:resume_id, :skill, :category)");
+        
+        if (is_array($data['skills']) && !isset($data['skills'][0])) {
+            // Object format with categories: {"Programming Languages": ["Java", "Python"], ...}
+            foreach ($data['skills'] as $category => $skillList) {
+                if (is_array($skillList)) {
+                    foreach ($skillList as $skill) {
+                        $skill = trim($skill);
+                        if ($skill !== '') {
+                            $stmtSkill->execute([
+                                ':resume_id' => $resumeId,
+                                ':skill' => $skill,
+                                ':category' => $category,
+                            ]);
+                        }
+                    }
+                }
+            }
+        } else if (is_array($data['skills'])) {
+            // Old array format - default to "Soft Skills" category
+            foreach ($data['skills'] as $skill) {
+                $skill = trim($skill);
+                if ($skill !== '') {
+                    $stmtSkill->execute([
+                        ':resume_id' => $resumeId,
+                        ':skill' => $skill,
+                        ':category' => 'Soft Skills',
+                    ]);
+                }
+            }
+        }
+    }
+
+    // Insert certifications
+    if (!empty($data['certifications']) && is_array($data['certifications'])) {
+        $stmtCert = $pdo->prepare("INSERT INTO certifications (resume_id, name, issued_by, url, issue_date, description) VALUES (:resume_id, :name, :issued_by, :url, :issue_date, :description)");
+        foreach ($data['certifications'] as $cert) {
+            $name = trim($cert['name'] ?? '');
+            if ($name !== '') {
+                $issueDateRaw = $cert['issue_date'] ?? null;
+                $issueDate = null;
+                if ($issueDateRaw && preg_match('/^\d{4}-\d{2}$/', $issueDateRaw)) {
+                    $issueDate = $issueDateRaw . '-01';
+                }
+                $stmtCert->execute([
+                    ':resume_id' => $resumeId,
+                    ':name' => $name,
+                    ':issued_by' => $cert['issued_by'] ?? null,
+                    ':url' => $cert['url'] ?? null,
+                    ':issue_date' => $issueDate,
+                    ':description' => $cert['description'] ?? null,
                 ]);
             }
         }
     }
 
-    // Return success response
+    // Insert languages
+    if (!empty($data['languages']) && is_array($data['languages'])) {
+        $stmtLang = $pdo->prepare("INSERT INTO resume_languages (resume_id, language, proficiency) VALUES (:resume_id, :language, :proficiency)");
+        foreach ($data['languages'] as $lang) {
+            $language = trim($lang['language'] ?? '');
+            if ($language !== '') {
+                $proficiency = $lang['proficiency'] ?? null;
+                // Validate proficiency value
+                $validProficiencies = ['Native', 'Fluent', 'Advanced', 'Intermediate', 'Beginner'];
+                if ($proficiency && !in_array($proficiency, $validProficiencies)) {
+                    $proficiency = null;
+                }
+                $stmtLang->execute([
+                    ':resume_id' => $resumeId,
+                    ':language' => $language,
+                    ':proficiency' => $proficiency,
+                ]);
+            }
+        }
+    }
+
+    // Insert projects
+    if (!empty($data['projects']) && is_array($data['projects'])) {
+        $stmtProj = $pdo->prepare("INSERT INTO projects (resume_id, name, hosted_url, description, tech_stack, github_url) VALUES (:resume_id, :name, :hosted_url, :description, :tech_stack, :github_url)");
+        foreach ($data['projects'] as $proj) {
+            $name = trim($proj['name'] ?? '');
+            if ($name !== '') {
+                $stmtProj->execute([
+                    ':resume_id' => $resumeId,
+                    ':name' => $name,
+                    ':hosted_url' => $proj['hosted_url'] ?? null,
+                    ':description' => $proj['description'] ?? null,
+                    ':tech_stack' => $proj['tech_stack'] ?? null,
+                    ':github_url' => $proj['github_url'] ?? null,
+                ]);
+            }
+        }
+    }
+
     echo json_encode([
         'success' => true,
-        'message' => 'Resume saved successfully',
+        'message' => $existingResumeId ? 'Resume updated successfully' : 'Resume created successfully',
         'resumeId' => $resumeId,
     ]);
     exit;
 
 } catch (Exception $e) {
-    // Return error response
     http_response_code(400);
     echo json_encode([
         'success' => false,

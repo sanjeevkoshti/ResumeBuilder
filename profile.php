@@ -1,554 +1,535 @@
 <?php
+/**
+ * Profile Page - Professional Resume Builder
+ * User profile management with resume list (Dark Theme)
+ */
 session_start();
-?>
-<?php
-    if (!isset($_SESSION['user_id'])) {
-        die("User not logged in.");
-    }
 
-    if(isset($_POST['sub'])){
-        header('Location: change_pass.php');
-        die;
-    }
-    $dbhost = 'localhost';
-    $dbname = 'airesume';
-    $dbuser = 'root';
-    $dbpass = '';
-    $con = mysqli_connect($dbhost,$dbuser,$dbpass,$dbname);
-    if(!$con){
-        die("failed to connect!");
-    }
-    $user_id = $_SESSION['user_id'];
-    include("includes/functions.php");
-    $query = "select * from users where user_id = '$user_id' limit 1";
-    $result = mysqli_query($con, $query);
-    
-    $user_data = mysqli_fetch_assoc($result);
-    $fname = $user_data['full_name'];
-    $lname = "";
-    $email = $user_data['email'];
-    $bio = "";
+if (!isset($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
 
-    $query = "select * from resumes where user_id = '$user_id' limit 1";
-    $result = mysqli_query($con, $query);
+// Include database configuration
+require_once 'config/database.php';
+
+// Get database connection
+try {
+    $pdo = Database::getInstance()->getConnection();
+} catch (Exception $e) {
+    die("Database connection failed: " . $e->getMessage());
+}
+
+$user_id = $_SESSION['user_id'];
+include("includes/functions.php");
+
+// Get user data
+$query = "SELECT * FROM users WHERE user_id = :user_id LIMIT 1";
+$stmt = $pdo->prepare($query);
+$stmt->execute([':user_id' => $user_id]);
+$user_data = $stmt->fetch(PDO::FETCH_ASSOC);
+
+$fname = $user_data['full_name'] ?? '';
+$email = $user_data['email'] ?? '';
+
+// Get user's resumes
+$resumes = [];
+try {
+    // Unified Schema Query
+    $resume_query = "SELECT id, resume_title, first_name, last_name, email, created_at, updated_at 
+                     FROM resumes WHERE user_id = :user_id ORDER BY updated_at DESC";
     
-    if($result && mysqli_num_rows($result) > 0){
-        $user_data = mysqli_fetch_assoc($result);
-        $fname = $user_data['first_name'];
-        $lname = $user_data['last_name'];
-        $email = $user_data['email'];
-        $phone = $user_data['phone'];
-        $bio = $user_data['summary'];
-    }
-    
+    $resume_stmt = $pdo->prepare($resume_query);
+    $resume_stmt->execute([':user_id' => $user_id]);
+    $resumes = $resume_stmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    // Fail silently or log error, similar to previous behavior
+    error_log("Resume fetch error: " . $e->getMessage());
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profile</title>
+    <title>Profile - Resume Builder</title>
+    <link rel="stylesheet" href="assets/css/dark-theme.css?v=1.5">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        .resume-list {
+            margin-top: 2rem;
         }
-
-        body {
-            font-family: 'Poppins', sans-serif;
-            line-height: 1.6;
-            background: linear-gradient(to right, #e0f7fa, #fff);
-            color: #333;
-            min-height: 100vh;
+        
+        .resume-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+            background: var(--bg-dark-tertiary);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            margin-bottom: 0.75rem;
+            transition: all 0.3s ease;
         }
-
-        header {
-            background: linear-gradient(135deg, #4dd0e1, #0097a7);
-            min-height: 100vh;
-            padding: 1rem 0;
+        
+        .resume-item:hover {
+            border-color: var(--accent-blue);
+            transform: translateX(5px);
+        }
+        
+        .resume-info {
+            flex: 1;
+        }
+        
+        .resume-name {
+            font-weight: 600;
+            color: var(--text-white);
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .resume-name i {
+            color: var(--accent-blue);
+        }
+        
+        .resume-meta {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        
+        .resume-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .action-btn.view {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--accent-blue);
+        }
+        
+        .action-btn.view:hover {
+            background: var(--accent-blue);
             color: white;
-            position: relative;
         }
-
-        nav {
+        
+        .action-btn.edit {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-emerald);
+        }
+        
+        .action-btn.edit:hover {
+            background: var(--accent-emerald);
+            color: white;
+        }
+        
+        .action-btn.delete {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        .action-btn.delete:hover {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: var(--text-muted);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        .empty-state h4 {
+            color: var(--text-white);
+            margin-bottom: 0.5rem;
+        }
+        
+        .create-new-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            background: var(--gradient-primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .create-new-btn:hover {
+            box-shadow: var(--shadow-glow-blue);
+            transform: translateY(-2px);
+        }
+        
+        .section-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 2rem 5%;
+            margin-bottom: 1.5rem;
+        }
+        
+        .resume-count {
+            background: var(--accent-blue);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Delete Confirmation Modal */
+        .modal-overlay {
+            display: none;
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
-            background: rgba(77, 208, 225, 0.95);
-            backdrop-filter: blur(10px);
-            z-index: 1000;
-            transition: all 0.3s ease;
-        }
-
-        .menu-toggle {
-            display: none;
-            cursor: pointer;
-            font-size: 1.5rem;
-            color: white;
-            order: 2;
-        }
-
-        .logo {
-            font-size: 1.8rem;
-            font-weight: 600;
-            letter-spacing: 1px;
-            margin-bottom: 0.5rem;
-        }
-
-        .nav-links {
-            list-style: none;
-            display: flex;
-            gap: 2rem;
-            align-items: center;
-        }
-
-        .nav-links li a {
-            text-decoration: none;
-            color: white;
-            font-weight: 500;
-            transition: color 0.3s ease;
-            white-space: nowrap;
-        }
-
-        .nav-links li a:hover {
-            color: #ffeb3b;
-        }
-
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 0 2rem;
-            margin-top: 8rem;
-        }
-
-        .profile-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 3rem;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            margin-bottom: 2rem;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .profile-header {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
-
-        .avatar {
-            width: 120px;
-            height: 120px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #4dd0e1, #0097a7);
-            margin: 0 auto 1.5rem;
-            display: flex;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
             align-items: center;
             justify-content: center;
-            font-size: 3rem;
-            color: white;
-            box-shadow: 0 8px 25px rgba(77, 208, 225, 0.3);
-            transition: transform 0.3s ease;
         }
-
-        .avatar:hover {
+        
+        .modal-overlay.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--gradient-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+        
+        .modal-icon {
+            font-size: 3rem;
+            color: #ef4444;
+            margin-bottom: 1rem;
+        }
+        
+        .modal-title {
+            color: var(--text-white);
+            margin-bottom: 0.5rem;
+        }
+        
+        .modal-text {
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        
+        .modal-btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .modal-btn.cancel {
+            background: var(--bg-dark-tertiary);
+            color: var(--text-white);
+        }
+        
+        .modal-btn.confirm {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+        
+        .modal-btn:hover {
             transform: scale(1.05);
         }
 
-        .name {
-            color: #333;
-            font-size: 2rem;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-        }
-
-        .email {
-            color: #666;
-            font-size: 1.1rem;
-            margin-bottom: 1rem;
-        }
-
-        .form-group {
-            margin-bottom: 1.5rem;
-        }
-
-        .form-group label {
-            color: #333;
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 600;
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .form-group input,
-        .form-group textarea {
+        /* Mobile Menu Styles */
+        .menu-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
             width: 100%;
-            padding: 1rem;
-            border: 2px solid #e1e5e9;
-            border-radius: 12px;
-            font-size: 1rem;
-            font-family: inherit;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(10px);
+            z-index: 998;
+            opacity: 0;
+            visibility: hidden;
             transition: all 0.3s ease;
-            background: #fafbfc;
         }
 
-        .form-group input:focus,
-        .form-group textarea:focus {
-            outline: none;
-            border-color: #4dd0e1;
-            background: white;
-            box-shadow: 0 0 0 3px rgba(77, 208, 225, 0.1);
-        }
-
-        .form-group textarea {
-            height: 100px;
-            resize: vertical;
-        }
-
-        .btn-primary {
-            padding: 1rem 2rem;
-            border: none;
-            cursor: pointer;
-            background: linear-gradient(135deg, #4dd0e1, #0097a7);
-            color: white;
-            border-radius: 12px;
-            font-size: 1rem;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(77, 208, 225, 0.3);
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(77, 208, 225, 0.4);
-            background: linear-gradient(135deg, #26c6da, #00838f);
-        }
-
-        .btn-logout {
-            background: linear-gradient(135deg, #ef5350, #d32f2f);
-            box-shadow: 0 4px 15px rgba(239, 83, 80, 0.3);
-        }
-
-        .btn-logout:hover {
-            background: linear-gradient(135deg, #e53935, #c62828);
-            box-shadow: 0 8px 25px rgba(239, 83, 80, 0.4);
-        }
-
-        .button-group {
-            display: flex;
-            gap: 1rem;
-            margin-top: 2rem;
-        }
-
-        .section-title {
-            font-size: 1.3rem;
-            font-weight: 600;
-            margin-bottom: 2rem;
-            color: #333;
-            text-align: center;
-            position: relative;
-            padding-bottom: 1rem;
-        }
-
-        .section-title::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 60px;
-            height: 3px;
-            background: linear-gradient(90deg, #4dd0e1, #0097a7);
-            border-radius: 2px;
-        }
-
-        /* Responsive Design */
-        @media (max-width: 1024px) {
-            .container {
-                max-width: 600px;
-                padding: 0 1.5rem;
-                margin-top: 7rem;
-            }
-            
-            .profile-card {
-                padding: 2.5rem;
-            }
+        .menu-backdrop.active {
+            opacity: 1;
+            visibility: visible;
         }
 
         @media (max-width: 768px) {
-            .nav-links {
-                display: none;
-                flex-direction: column;
-                position: absolute;
-                top: 100%;
-                left: 0;
-                width: 100%;
-                background: rgba(77, 208, 225, 0.98);
-                padding: 1rem 0;
-                gap: 0;
-                box-shadow: 0 10px 15px rgba(0,0,0,0.1);
-                order: 3;
-            }
-
-            .nav-links.active {
-                display: flex;
-            }
-
-            .nav-links li {
-                width: 100%;
-                text-align: center;
-            }
-
-            .nav-links li a {
-                display: block;
-                padding: 1rem;
-                width: 100%;
-                border-radius: 0;
-            }
-
-            .menu-toggle {
-                display: block;
-            }
-
-            .logo {
-                font-size: 1.5rem;
-                order: 1;
-            }
-            
-            .container {
-                margin-top: 9rem;
-                padding: 0 1rem;
-            }
-            
-            .profile-card {
-                padding: 2rem;
-                border-radius: 15px;
-            }
-            
-            .avatar {
-                width: 100px;
-                height: 100px;
-                font-size: 2.5rem;
-            }
-            
-            .name {
-                font-size: 1.7rem;
-            }
-            
-            .email {
-                font-size: 1rem;
+            .navbar-menu {
+                z-index: 999;
             }
         }
-
-        @media (max-width: 640px) {
-            nav {
-                padding: 0.8rem 3%;
-            }
-            
-            .container {
-                margin-top: 10rem;
-                padding: 0 0.8rem;
-            }
-            
-            .profile-card {
-                padding: 1.5rem;
-            }
-            
-            .profile-header {
-                margin-bottom: 2rem;
-            }
-            
-            .avatar {
-                width: 80px;
-                height: 80px;
-                font-size: 2rem;
-            }
-            
-            .name {
-                font-size: 1.5rem;
-            }
-            
-            .section-title {
-                font-size: 1.2rem;
-                margin-bottom: 1.5rem;
-            }
-            
-            .form-group {
-                margin-bottom: 1.2rem;
-            }
-            
-            .form-group input,
-            .form-group textarea {
-                padding: 0.8rem;
-                font-size: 0.9rem;
-            }
-            
-            .button-group {
-                flex-direction: column;
-            }
-            
-            .btn-primary {
-                width: 100%;
-                justify-content: center;
-                padding: 0.8rem 1.5rem;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .logo {
-                font-size: 1.3rem;
-            }
-            
-            .container {
-                margin-top: 11rem;
-                padding: 0 0.5rem;
-            }
-            
-            .profile-card {
-                padding: 1.2rem;
-                border-radius: 12px;
-            }
-            
-            .avatar {
-                width: 70px;
-                height: 70px;
-                font-size: 1.8rem;
-            }
-            
-            .name {
-                font-size: 1.3rem;
-            }
-            
-            .email {
-                font-size: 0.9rem;
-            }
-            
-            .form-group input,
-            .form-group textarea {
-                padding: 0.7rem;
-                font-size: 0.85rem;
-                border-radius: 8px;
-            }
-            
-            .btn-primary {
-                padding: 0.7rem 1.2rem;
-                font-size: 0.9rem;
-            }
-        }
-
-        @media (max-width: 360px) {
-            .logo {
-                font-size: 1.1rem;
-            }
-            
-            .container {
-                margin-top: 12rem;
-            }
-            
-            .name {
-                font-size: 1.2rem;
-            }
-            
-            .section-title {
-                font-size: 1.1rem;
-            }
-        }
-
-        /* Landscape orientation on mobile */
-        @media (max-height: 600px) and (orientation: landscape) {
-            nav {
-                padding: 0.5rem 3%;
-            }
-            
-            .container {
-                margin-top: 6rem;
-            }
-            
-            .profile-header {
-                margin-bottom: 1.5rem;
-            }
-            
-            .avatar {
-                width: 60px;
-                height: 60px;
-                font-size: 1.5rem;
-            }
-            
-            .name {
-                font-size: 1.2rem;
-            }
-            
-            .section-title {
-                margin-bottom: 1rem;
+        @media (max-width: 768px) {
+            .navbar-container {
+                justify-content: flex-end !important;
             }
         }
     </style>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
-
 <body>
-    <header>
-        <nav>
-            <div class="logo">Resume Builder</div>
-            <div class="menu-toggle" id="mobile-menu">
-                <i class="fas fa-bars"></i>
-            </div>
-            <ul class="nav-links">
-                <li><a href="home.php">Home</a></li>
-                <li><a href="service.php#services">Services</a></li>
-                <li><a href="service.php#contact">Contact</a></li>
-                <li><a href="service.php">About</a></li>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="home.php" class="navbar-logo">
+                <i class="fas fa-file-alt"></i> Resume Builder
+            </a>
+            <ul class="navbar-menu" id="navMenu">
+                <li class="menu-close-container">
+                    <button class="menu-close" onclick="toggleMenu(false)" aria-label="Close menu">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </li>
+                <li><a href="home.php"><i class="fas fa-home"></i> Home</a></li>
+                <li><a href="service.php#services"><i class="fas fa-concierge-bell"></i> Services</a></li>
+                <li><a href="service.php#contact"><i class="fas fa-envelope"></i> Contact</a></li>
+                <li><a href="service.php"><i class="fas fa-info-circle"></i> About</a></li>
             </ul>
-        </nav>
-        <script>
-            // Mobile Menu Toggle
-            document.getElementById('mobile-menu').addEventListener('click', function() {
-                document.querySelector('.nav-links').classList.toggle('active');
-            });
-        </script>
-        <div class="container">
+            <div class="navbar-actions">
+                <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+    <div class="menu-backdrop" id="menuBackdrop" onclick="toggleMenu(false)"></div>
+
+    <!-- Profile Section -->
+    <section class="profile-section">
+        <div class="profile-container animate-fade-in" style="max-width: 800px;">
             <div class="profile-card">
                 <div class="profile-header">
-                    <div class="avatar">👤</div>
-                    <div class="name"><?php echo htmlspecialchars($fname);?> <?php echo htmlspecialchars($lname);?></div>
-                    <div class="email"><?php echo htmlspecialchars($email); ?></div>
+                    <div class="profile-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <h1 class="profile-name"><?php echo htmlspecialchars($fname); ?></h1>
+                    <p class="profile-email"><?php echo htmlspecialchars($email); ?></p>
                 </div>
 
-                <div class="section-title">Personal Information</div>
-                
-                <div class="form-group">
-                    <label for="name">Full Name</label>
-                    <input type="text" id="name" name="name" value="<?php echo htmlspecialchars($fname);?> <?php echo htmlspecialchars($lname);?>" readonly>
-                </div>
+                <!-- My Resumes Section -->
+                <div class="resume-list">
+                    <div class="section-header">
+                        <h2 class="profile-form-title" style="margin-bottom: 0; border: none; padding: 0;">
+                            <i class="fas fa-file-alt"></i> My Resumes
+                        </h2>
+                        <span class="resume-count"><?php echo count($resumes); ?> Resume<?php echo count($resumes) !== 1 ? 's' : ''; ?></span>
+                    </div>
 
-                <div class="form-group">
-                    <label for="email">Email</label>
-                    <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($email); ?>" readonly>
-                </div>
-                <div class="form-group">
-                    <label for="bio">Bio</label>
-                    <textarea id="bio" name="bio" readonly><?php echo htmlspecialchars($bio); ?></textarea>
+                    <?php if (count($resumes) > 0): ?>
+                        <?php foreach ($resumes as $resume): ?>
+                            <div class="resume-item" data-id="<?php echo $resume['id']; ?>">
+                                <div class="resume-info">
+                                    <div class="resume-name">
+                                        <i class="fas fa-file-alt"></i>
+                                        <?php echo htmlspecialchars($resume['resume_title'] ?? 'Untitled Resume'); ?>
+                                    </div>
+                                    <div class="resume-meta">
+                                        <i class="fas fa-user-tie"></i> <?php echo htmlspecialchars($resume['first_name'] . ' ' . $resume['last_name']); ?> 
+                                        &nbsp;•&nbsp;
+                                        <i class="fas fa-clock"></i> Updated <?php echo date('M j, Y', strtotime($resume['updated_at'] ?? $resume['created_at'])); ?>
+                                    </div>
+                                </div>
+                                <div class="resume-actions">
+                                    <a href="resume_view1.html?id=<?php echo $resume['id']; ?>" class="action-btn view" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="resume_create1.html?edit=<?php echo $resume['id']; ?>" class="action-btn edit" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button class="action-btn delete" title="Delete" onclick="confirmDelete(<?php echo $resume['id']; ?>, '<?php echo htmlspecialchars(addslashes($resume['resume_title'] ?? 'Untitled')); ?>')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        
+                        <div style="text-align: center; margin-top: 1.5rem;">
+                            <a href="resume_create1.html" class="create-new-btn">
+                                <i class="fas fa-plus"></i> Create New Resume
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <div class="empty-state">
+                            <i class="fas fa-file-alt"></i>
+                            <h4>No Resumes Yet</h4>
+                            <p>Create your first professional resume to get started!</p>
+                            <a href="resume_create1.html" class="create-new-btn">
+                                <i class="fas fa-plus"></i> Create Your First Resume
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 
-                <div class="button-group">
-                    <a href="logout.php" style="flex: 1; text-decoration: none;">
-                        <button class="btn-primary btn-logout" style="width: 30%;">Logout</button>
+                <div style="display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap;">
+                    <a href="home.php" class="btn btn-secondary" style="flex: 1; justify-content: center;">
+                        <i class="fas fa-home"></i> Back to Home
+                    </a>
+                    <a href="logout.php" class="btn btn-danger" style="flex: 1; justify-content: center;">
+                        <i class="fas fa-sign-out-alt"></i> Logout
                     </a>
                 </div>
             </div>
         </div>
-    </header>
+    </section>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal-content">
+            <div class="modal-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 class="modal-title">Delete Resume?</h3>
+            <p class="modal-text">Are you sure you want to delete "<span id="deleteResumeName"></span>"? This action cannot be undone.</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+                <button class="modal-btn confirm" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mobile Menu Functions
+        function toggleMenu(show) {
+            const navMenu = document.getElementById('navMenu');
+            const backdrop = document.getElementById('menuBackdrop');
+            const toggleIcon = document.querySelector('#menuToggle i');
+            
+            if (show === undefined) show = !navMenu.classList.contains('active');
+
+            if (show) {
+                navMenu.classList.add('active');
+                backdrop.classList.add('active');
+                toggleIcon.classList.replace('fa-bars', 'fa-times');
+                document.body.style.overflow = 'hidden';
+            } else {
+                navMenu.classList.remove('active');
+                backdrop.classList.remove('active');
+                toggleIcon.classList.replace('fa-times', 'fa-bars');
+                document.body.style.overflow = '';
+            }
+        }
+
+        document.getElementById('menuToggle').addEventListener('click', () => toggleMenu());
+
+        // Delete functionality
+        let deleteResumeId = null;
+
+        function confirmDelete(id, name) {
+            deleteResumeId = id;
+            document.getElementById('deleteResumeName').textContent = name;
+            document.getElementById('deleteModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('deleteModal').classList.remove('show');
+            deleteResumeId = null;
+        }
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async function() {
+            if (!deleteResumeId) return;
+            
+            try {
+                const response = await fetch('resume_delete.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ resumeId: deleteResumeId })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Remove the item from DOM
+                    const item = document.querySelector(`.resume-item[data-id="${deleteResumeId}"]`);
+                    if (item) {
+                        item.style.opacity = '0';
+                        item.style.transform = 'translateX(50px)';
+                        setTimeout(() => {
+                            item.remove();
+                            // Update count
+                            const countEl = document.querySelector('.resume-count');
+                            const remaining = document.querySelectorAll('.resume-item').length;
+                            countEl.textContent = remaining + ' Resume' + (remaining !== 1 ? 's' : '');
+                            
+                            // Show empty state if no resumes left
+                            if (remaining === 0) {
+                                location.reload();
+                            }
+                        }, 300);
+                    }
+                    closeModal();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                alert('Error deleting resume: ' + error.message);
+            }
+        });
+
+        // Close modal on overlay click
+        document.getElementById('deleteModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+    <!-- Chatbot -->
+    <div class="chatbot-container">
+        <button class="chatbot-toggle" id="chatbotToggle">
+            <i class="fas fa-robot"></i>
+        </button>
+        <div class="chatbot-window" id="chatbotWindow">
+            <div class="chatbot-header">
+                <h3><i class="fas fa-robot"></i> Resume AI</h3>
+                <button class="chatbot-close" id="chatbotClose"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="chatbot-messages" id="chatbotMessages">
+                <div class="message bot">Hello! I'm your Resume AI assistant. How can I help you today?</div>
+            </div>
+            <div class="chatbot-input-area">
+                <input type="text" class="chatbot-input" id="chatbotInput" placeholder="Type a message...">
+                <button class="chatbot-send" id="chatbotSend"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+    <script src="assets/js/resume-ai.js?v=1.5"></script>
 </body>
+
 </html>
