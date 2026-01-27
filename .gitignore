@@ -11,6 +11,10 @@ SETUP.md
 DEPLOYMENT.md
 INFINITYFREE_DEPLOYMENT.md
 
+# Database Setup Files
+init_db.php
+init_db_unified.php
+
 # Logs
 logs/
 
